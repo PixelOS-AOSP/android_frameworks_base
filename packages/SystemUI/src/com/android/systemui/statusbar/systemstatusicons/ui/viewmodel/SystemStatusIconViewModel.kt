@@ -17,6 +17,8 @@
 package com.android.systemui.statusbar.systemstatusicons.ui.viewmodel
 
 import androidx.annotation.DimenRes
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import com.android.internal.statusbar.StatusBarIcon
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.Activatable
@@ -59,6 +61,13 @@ sealed interface SystemStatusIconViewModel {
         val isActivityInVisible: Boolean
         /** True if the activity out arrow should be visible. */
         val isActivityOutVisible: Boolean
+    }
+
+    class NetworkTraffic(override val slotName: String, speed: State<CharSequence?>) :
+        SystemStatusIconViewModel {
+        val label by speed
+        override val visible: Boolean
+            get() = label != null
     }
 
     interface MobileIcons : SystemStatusIconViewModel, Activatable {
