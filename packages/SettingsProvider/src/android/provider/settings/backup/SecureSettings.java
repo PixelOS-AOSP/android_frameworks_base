@@ -376,5 +376,7 @@ public class SecureSettings {
         Settings.Secure.DESKTOP_EFFECTS_BLUR_LEVEL,
         Settings.Secure.DESKTOP_EFFECTS_CAMERA_FRAMING,
         Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
+        Settings.Secure.NETWORK_TRAFFIC_MODE,
+        Settings.Secure.NETWORK_TRAFFIC_AUTOHIDE,
     };
 }

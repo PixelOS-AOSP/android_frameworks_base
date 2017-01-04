@@ -13749,6 +13749,14 @@ public final class Settings {
         @Hide
         public static final String BERRY_BLACK_THEME = "berry_black_theme";
 
+        /** Zero disables the indicator. Legacy direction modes 1–3 all enable it. */
+        @Hide
+        public static final String NETWORK_TRAFFIC_MODE = "network_traffic_mode";
+
+        /** Hide the traffic indicator when both directions are below 1 KB/s. */
+        @Hide
+        public static final String NETWORK_TRAFFIC_AUTOHIDE = "network_traffic_autohide";
+
         /**
          * Whether to use PixelProps spoof for google apps
          */
