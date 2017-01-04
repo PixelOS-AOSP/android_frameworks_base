@@ -43,10 +43,12 @@ constructor(
     /** Bindables go here */
     oemSatellite: DeviceBasedSatelliteBindableIcon,
     stackedMobile: StackedMobileBindableIcon,
+    networkTraffic: NetworkTrafficBindableIcon,
 ) : BindableIconsRegistry {
     /**
      * Adding the injected bindables to this list will get them registered with
      * StatusBarIconController
      */
-    override val bindableIcons: List<BindableIcon> = listOf(oemSatellite, stackedMobile)
+    override val bindableIcons: List<BindableIcon> =
+        listOf(oemSatellite, stackedMobile, networkTraffic)
 }
