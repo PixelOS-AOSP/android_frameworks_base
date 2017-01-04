@@ -24,6 +24,7 @@ import com.android.internal.statusbar.StatusBarIcon
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
+import com.android.systemui.statusbar.pipeline.icons.shared.NetworkTrafficBindableIcon
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.airplane.ui.viewmodel.AirplaneModeIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.alarm.ui.viewmodel.NextAlarmIconViewModel
@@ -101,6 +102,7 @@ constructor(
     vpnIconViewModel: VpnIconViewModel,
     wifiIconViewModel: WifiIconViewModel,
     zenModeIconViewModel: ZenModeIconViewModel,
+    networkTraffic: NetworkTrafficBindableIcon? = null,
 ) : HydratedActivatable(), SystemStatusIconsViewModel {
 
     init {
@@ -145,7 +147,13 @@ constructor(
     }
 
     private val unOrderedIconViewModels: List<SystemStatusIconViewModel> =
-        listOf(
+        listOfNotNull(
+            networkTraffic?.let {
+                SystemStatusIconViewModel.NetworkTraffic(
+                    it.slot,
+                    it.speed.hydratedStateOf(traceName = "networkTraffic"),
+                )
+            },
             airplaneModeIconViewModel,
             bluetoothIconViewModel,
             connectedDisplayIconViewModel,
