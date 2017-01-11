@@ -4390,6 +4390,26 @@ final class InstallPackageHelper {
     }
 
     /**
+     * Makes the signatures stored for a package match the ones it is signed with now, so that a
+     * build signed with different keys can boot on top of existing data.
+     */
+    @GuardedBy("mPm.mLock")
+    private void resetSignaturesLPw(PackageSetting pkgSetting, ParsedPackage parsedPackage) {
+        final SigningDetails signingDetails = parsedPackage.getSigningDetails();
+        // The scanned setting shares its PackageSignatures with the live setting, so replace the
+        // object instead of modifying it, in case this package fails to be added.
+        pkgSetting.setSignatures(new PackageSignatures(signingDetails));
+
+        // Only the first package scanned on this boot resets the shared user. System packages are
+        // scanned first, so a leftover /data package can't bring the old keys back.
+        final SharedUserSetting sharedUserSetting =
+                mPm.mSettings.getSharedUserSettingLPr(pkgSetting);
+        if (sharedUserSetting != null && sharedUserSetting.signaturesChanged == null) {
+            sharedUserSetting.signatures.setSigningDetails(signingDetails);
+        }
+    }
+
+    /**
      * Adds a new package to the internal data structures during platform initialization.
      * <p>After adding, the package is known to the system and available for querying.
      * <p>For packages located on the device ROM [eg. packages located in /system, /vendor,
@@ -4468,6 +4488,9 @@ final class InstallPackageHelper {
                 apexModuleName, replace);
 
         synchronized (mPm.mLock) {
+            if (mPm.mResetSignatures) {
+                resetSignaturesLPw(scanResult.mPkgSetting, parsedPackage);
+            }
             boolean appIdCreated = false;
             try {
                 final String pkgName = scanResult.mPkgSetting.getPackageName();
@@ -4870,10 +4893,11 @@ final class InstallPackageHelper {
 
             // Verify certificates against what was last scanned. Force re-collecting certificate in
             // two special cases:
-            // 1) when scanning system, force re-collect only if system is upgrading.
+            // 1) when scanning system, force re-collect only if system is upgrading or signatures
+            //    are being reset.
             // 2) when scanning /data, force re-collect only if the package name is allowlisted, and
             //    a system version of the package is present (isSystemPkgUpdated).
-            final boolean forceCollect = scanSystemPartition ? isUpgrade
+            final boolean forceCollect = scanSystemPartition ? isUpgrade || mPm.mResetSignatures
                     : pkgAlreadyExists
                             && isSystemPkgUpdated
                             && needSignatureMatchToSystem(pkgSetting.getPackageName());
@@ -4914,7 +4938,8 @@ final class InstallPackageHelper {
             if (scanSystemPartition && !isSystemPkgUpdated && pkgAlreadyExists
                     && !pkgSetting.isSystem()) {
 
-                if (!parsedPackage.getSigningDetails()
+                if (!mPm.mResetSignatures
+                        && !parsedPackage.getSigningDetails()
                         .checkCapability(pkgSetting.getSigningDetails(),
                                 SigningDetails.CertCapabilities.INSTALLED_DATA)
                         && !pkgSetting.getSigningDetails().checkCapability(
