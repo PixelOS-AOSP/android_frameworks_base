@@ -46,6 +46,7 @@ import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceI
 import com.android.systemui.shade.PulsingGestureListener
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
 import com.android.systemui.statusbar.policy.AccessibilityManagerWrapper
 import com.android.systemui.util.time.SystemClock
@@ -86,6 +87,7 @@ constructor(
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val powerInteractor: PowerInteractor,
     private val secureSettingsRepository: SecureSettingsRepository,
+    private val systemSettingsRepository: SystemSettingsRepository,
     private val powerManager: PowerManager,
     private val systemClock: SystemClock,
     private val pointerDeviceRepository: PointerDeviceRepository,
@@ -128,24 +130,20 @@ constructor(
 
     /** Whether the double tap handling handling feature should be enabled. */
     val isDoubleTapHandlingEnabled: StateFlow<Boolean> =
-        if (isDoubleTapFeatureEnabled()) {
-                combine(
-                    transitionInteractor.transitionValue(KeyguardState.LOCKSCREEN),
-                    repository.isQuickSettingsVisible,
-                    isDoubleTapSettingEnabled(),
-                    secureLockDeviceInteractor.get().isSecureLockDeviceEnabled,
-                ) {
-                    isFullyTransitionedToLockScreen,
-                    isQuickSettingsVisible,
-                    isDoubleTapSettingEnabled,
-                    isSecureLockDeviceEnabled ->
-                    isFullyTransitionedToLockScreen == 1f &&
-                        !isQuickSettingsVisible &&
-                        isDoubleTapSettingEnabled &&
-                        !isSecureLockDeviceEnabled
-                }
-            } else {
-                flowOf(false)
+        combine(
+                transitionInteractor.transitionValue(KeyguardState.LOCKSCREEN),
+                repository.isQuickSettingsVisible,
+                isDoubleTapSettingEnabled(),
+                secureLockDeviceInteractor.get().isSecureLockDeviceEnabled,
+            ) {
+                isFullyTransitionedToLockScreen,
+                isQuickSettingsVisible,
+                isDoubleTapSettingEnabled,
+                isSecureLockDeviceEnabled ->
+                isFullyTransitionedToLockScreen == 1f &&
+                    !isQuickSettingsVisible &&
+                    isDoubleTapSettingEnabled &&
+                    !isSecureLockDeviceEnabled
             }
             .stateIn(
                 scope = scope,
@@ -264,7 +262,9 @@ constructor(
     /** Notifies that the lockscreen has been double tapped. */
     fun onDoubleTap(x: Float? = null, y: Float? = null) {
         if (isDoubleTapHandlingEnabled.value) {
-            if (x != null && y != null) {
+            // The position selects DoubleTapReveal, whose fill LightRevealScrim clears only when
+            // the flag is on.
+            if (isDoubleTapFeatureEnabled() && x != null && y != null) {
                 repository.setLastDoubleTapToSleepPosition(Point(x.roundToInt(), y.roundToInt()))
             }
             Log.d(TAG, "going to sleep due to double tap")
@@ -279,7 +279,22 @@ constructor(
     }
 
     private fun isDoubleTapSettingEnabled(): Flow<Boolean> {
-        return secureSettingsRepository.boolSetting(Settings.Secure.DOUBLE_TAP_TO_SLEEP)
+        val gestureSetting =
+            systemSettingsRepository.boolSetting(
+                Settings.System.DOUBLE_TAP_SLEEP_GESTURE,
+                context.resources.getBoolean(
+                    com.android.internal.R.bool.config_dt2sGestureEnabledByDefault
+                ),
+            )
+        if (!isDoubleTapFeatureEnabled()) {
+            return gestureSetting
+        }
+        return combine(
+            secureSettingsRepository.boolSetting(Settings.Secure.DOUBLE_TAP_TO_SLEEP),
+            gestureSetting,
+        ) { isFeatureSettingEnabled, isGestureSettingEnabled ->
+            isFeatureSettingEnabled || isGestureSettingEnabled
+        }
     }
 
     private fun showSettings() {

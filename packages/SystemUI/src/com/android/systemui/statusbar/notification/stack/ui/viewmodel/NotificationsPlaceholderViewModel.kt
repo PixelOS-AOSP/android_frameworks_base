@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
+import android.os.SystemClock
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -38,6 +39,7 @@ import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewModel
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.QQSGestureListener
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -55,6 +57,7 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrol
 import com.android.systemui.util.kotlin.ActivatableFlowDumper
 import com.android.systemui.util.kotlin.ActivatableFlowDumperImpl
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
+import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -90,6 +93,7 @@ constructor(
     val emptyShadeComposer: EmptyShadeContent,
     val emptyShadeViewModelFactory: EmptyShadeViewModelImpl.Factory,
     private val mediaViewModelFactory: MediaViewModel.Factory,
+    private val qqsGestureListener: Lazy<QQSGestureListener>,
 ) :
     HydratedActivatable(),
     ActivatableFlowDumper by ActivatableFlowDumperImpl(
@@ -195,6 +199,11 @@ constructor(
 
     fun resetStackBounds() {
         placeholderStateStorage.resetStackBounds(contentKey)
+    }
+
+    /** Called when empty notification shade space is double tapped. */
+    fun onEmptySpaceDoubleTap() {
+        qqsGestureListener.get().sleepOnDoubleTap(SystemClock.uptimeMillis())
     }
 
     fun setHeadsUpBounds(space: YSpace) {

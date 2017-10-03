@@ -22,6 +22,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -57,6 +58,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
@@ -491,6 +493,11 @@ fun ContentScope.NestedScrollingNotificationPanel(
         modifier =
             modifier
                 .element(Notifications.Elements.NotificationScrim)
+                // NSSL forwards the taps it keeps to the scene container and cancels the ones a
+                // notification claims, so this sees every double tap on empty shade space.
+                .pointerInput(viewModel) {
+                    detectTapGestures(onDoubleTap = { viewModel.onEmptySpaceDoubleTap() })
+                }
                 // Only apply visual effects when the background is drawn.
                 .thenIf(shouldDrawScrimBackground) {
                     // When the background is not drawn, this tag is applied to the outer container.
