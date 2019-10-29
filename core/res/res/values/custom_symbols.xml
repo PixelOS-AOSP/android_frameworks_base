@@ -139,4 +139,50 @@
     <!-- Whether OverScroller reports flings to the "flingboost" service -->
     <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
     <java-symbol type="bool" name="config_defaultSpoofPlayStoreFingerprint" id="0x0111f003" />
+
+    <!-- Pocket Lock -->
+    <java-symbol type="layout" name="pocket_lock_view" id="0x0109f000" />
+    <java-symbol type="drawable" name="ic_pocket_lock" id="0x0108f000" />
+    <java-symbol type="drawable" name="pocket_mode_img" id="0x0108f001" />
+    <java-symbol type="id" name="pocket_mode_view" id="0x0102f000" />
+    <java-symbol type="id" name="scrim_view" id="0x0102f001" />
+    <java-symbol type="id" name="pocket_mode_inner_view" id="0x0102f002" />
+    <java-symbol type="id" name="pocket_view_title" id="0x0102f003" />
+    <java-symbol type="id" name="pocket_mode_phone" id="0x0102f004" />
+    <java-symbol type="id" name="pocket_view_title_cancel" id="0x0102f005" />
+    <java-symbol type="id" name="pocket_view_top_tag_view1" id="0x0102f006" />
+    <java-symbol type="id" name="pocket_view_top_tag_number1" id="0x0102f007" />
+    <java-symbol type="id" name="pocket_view_top_tag_cancel" id="0x0102f008" />
+    <java-symbol type="id" name="pocket_view_top_tag_view2" id="0x0102f009" />
+    <java-symbol type="id" name="pocket_view_top_tag_number2" id="0x0102f00a" />
+    <java-symbol type="id" name="pocket_view_top_tag_cancel2" id="0x0102f00b" />
+    <java-symbol type="style" name="pocket_view_title" id="0x0103f000" />
+    <java-symbol type="style" name="pocket_view_title_cancel" id="0x0103f001" />
+    <java-symbol type="style" name="pocket_view_top_tag" id="0x0103f002" />
+    <java-symbol type="dimen" name="pocket_view_img_height" id="0x0105f001" />
+    <java-symbol type="dimen" name="pocket_view_img_width" id="0x0105f002" />
+    <java-symbol type="dimen" name="pocket_view_img_margin_top" id="0x0105f003" />
+    <java-symbol type="dimen" name="pocket_view_title_size" id="0x0105f004" />
+    <java-symbol type="dimen" name="pocket_view_title_margin_horizontal" id="0x0105f005" />
+    <java-symbol type="dimen" name="pocket_view_title_cancel_size" id="0x0105f006" />
+    <java-symbol type="dimen" name="pocket_view_title_cancel_margin_top" id="0x0105f007" />
+    <java-symbol type="dimen" name="pocket_view_cancel_margin_horizontal" id="0x0105f008" />
+    <java-symbol type="dimen" name="pocket_view_top_tag_size" id="0x0105f009" />
+    <java-symbol type="dimen" name="pocket_view_top_tag_margin_top" id="0x0105f00a" />
+    <java-symbol type="string" name="pocket_lock_message_long_press" id="0x0104f007" />
+    <java-symbol type="string" name="pocket_view_title" id="0x0104f008" />
+    <java-symbol type="string" name="pocket_view_title_cancel" id="0x0104f009" />
+    <java-symbol type="string" name="pocket_view_top_tag_cancel" id="0x0104f00a" />
+    <java-symbol type="string" name="pocket_view_top_tag_cancel2" id="0x0104f00b" />
+    <java-symbol type="string" name="pocket_view_top_tag_number1" id="0x0104f00c" />
+    <java-symbol type="string" name="pocket_view_top_tag_number2" id="0x0104f00d" />
+
+    <!-- Pocket bridge -->
+    <java-symbol type="string" name="config_pocketBridgeSysfsInpocket" id="0x0104f004" />
+    <java-symbol type="bool" name="config_pocketModeSupported" id="0x0111f005" />
+    <java-symbol type="bool" name="config_pocketUseLightSensor" id="0x0111f006" />
+
+    <!-- Pocket Service -->
+    <java-symbol type="string" name="config_pocketJudgeVendorSensorName" id="0x0104f005" />
+    <java-symbol type="string" name="config_pocketJudgeVendorProximitySensorName" id="0x0104f006" />
 </resources>
