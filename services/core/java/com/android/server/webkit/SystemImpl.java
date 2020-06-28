@@ -249,7 +249,7 @@ public class SystemImpl implements SystemInterface {
 
     @Override
     public boolean systemIsDebuggable() {
-        return Build.isDebuggable();
+        return Build.IS_ENG;
     }
 
     @Override
