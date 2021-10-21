@@ -445,4 +445,9 @@ oneway interface IStatusBar
      * @param packageName is not null
      */
     void notePccEgressFromApp(String packageName, int userId);
+
+    /**
+     * Toggles flashlight of the device
+     */
+    void toggleCameraFlash();
 }
