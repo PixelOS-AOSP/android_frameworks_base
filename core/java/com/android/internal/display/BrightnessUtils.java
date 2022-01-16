@@ -16,6 +16,7 @@
 
 package com.android.internal.display;
 
+import android.os.SystemProperties;
 import android.util.MathUtils;
 
 /**
@@ -34,6 +35,10 @@ import android.util.MathUtils;
  */
 public class BrightnessUtils {
 
+    // Must match com.android.settingslib.display.BrightnessUtils, which the brightness slider uses.
+    private static final boolean sDisableGammaConversion =
+            SystemProperties.getBoolean("sys.brightness.disable_gamma_conversion", false);
+
     // Float.NaN (used as invalid for brightness) cannot be stored in config.xml
     // so -2 is used instead
     public static final float INVALID_BRIGHTNESS_IN_CONFIG = -2f;
@@ -51,6 +56,10 @@ public class BrightnessUtils {
      * @return The corresponding value in the linear space [0 .. 1.0].
      */
     public static final float convertGammaToLinear(float val) {
+        if (sDisableGammaConversion) {
+            return val;
+        }
+
         final float ret;
         if (val <= R) {
             ret = MathUtils.sq(val / R);
@@ -74,6 +83,10 @@ public class BrightnessUtils {
      * @return The corresponding value in gamma space [0 .. 1.0]
      */
     public static final float convertLinearToGamma(float val) {
+        if (sDisableGammaConversion) {
+            return val;
+        }
+
         // For some reason, HLG normalizes to the range [0, 12] rather than [0, 1]
         final float normalizedVal = val * 12;
         final float ret;
