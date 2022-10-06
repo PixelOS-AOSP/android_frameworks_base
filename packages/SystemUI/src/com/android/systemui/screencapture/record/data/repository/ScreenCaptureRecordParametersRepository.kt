@@ -50,4 +50,5 @@ constructor(@ScreenCapture parameters: ScreenCaptureUiParameters.Record) {
     var shouldShowFrontCamera: Boolean by mutableStateOf(recordingUiParameters.selfie.isEnabled)
     var lowQuality: Boolean by mutableStateOf(false)
     var longerDuration: Boolean by mutableStateOf(false)
+    var hevc: Boolean by mutableStateOf(false)
 }
