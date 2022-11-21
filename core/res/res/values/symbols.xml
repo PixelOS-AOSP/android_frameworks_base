@@ -6919,5 +6919,11 @@
 
   <!-- Whether the device enables the Wear Activity Prewarming Service -->
   <java-symbol type="bool" name="config_enableWearActivityPrewarmingService" />
+
+  <java-symbol type="bool" name="config_deviceHasSecondaryLightSensor" />
+  <java-symbol type="string" name="config_secondaryLightSensorName" />
+  <java-symbol type="string" name="config_secondaryLightSensorType" />
+  <java-symbol type="integer" name="config_secondaryLightSensorPosition" />
+  <java-symbol type="array" name="config_secondaryLightSensorStrategy" />
 </resources>
 
