@@ -139,4 +139,11 @@
     <!-- Whether OverScroller reports flings to the "flingboost" service -->
     <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
     <java-symbol type="bool" name="config_defaultSpoofPlayStoreFingerprint" id="0x0111f003" />
+
+    <!-- Secondary light sensor for auto brightness -->
+    <java-symbol type="bool" name="config_deviceHasSecondaryLightSensor" id="0x0111f004" />
+    <java-symbol type="string" name="config_secondaryLightSensorName" id="0x0104f002" />
+    <java-symbol type="string" name="config_secondaryLightSensorType" id="0x0104f003" />
+    <java-symbol type="integer" name="config_secondaryLightSensorPosition" id="0x010ef000" />
+    <java-symbol type="array" name="config_secondaryLightSensorStrategy" id="0x0107f005" />
 </resources>
