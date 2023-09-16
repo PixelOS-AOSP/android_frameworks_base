@@ -385,7 +385,7 @@ public final class AutofillManager {
     @Hide public static final int RECEIVER_FLAG_SESSION_FOR_AUGMENTED_AUTOFILL_ONLY = 0x1;
 
     @Hide
-    public static final int DEFAULT_LOGGING_LEVEL = Build.IS_DEBUGGABLE
+    public static final int DEFAULT_LOGGING_LEVEL = Build.IS_ENG
             ? AutofillManager.FLAG_ADD_CLIENT_DEBUG
             : AutofillManager.NO_LOGGING;
 
