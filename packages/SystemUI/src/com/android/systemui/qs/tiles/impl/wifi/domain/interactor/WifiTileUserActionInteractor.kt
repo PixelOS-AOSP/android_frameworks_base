@@ -31,7 +31,6 @@ import com.android.systemui.qs.tiles.dialog.InternetDialogManager
 import com.android.systemui.qs.tiles.impl.satellite.domain.interactor.SatelliteDialogInteractor
 import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
 import com.android.systemui.statusbar.connectivity.AccessPointController
-import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -74,7 +73,7 @@ constructor(
         withContext(mainContext) {
             internetDialogManager.create(
                 aboveStatusBar = true,
-                accessPointController.canConfigMobileData(),
+                false, /* canConfigMobileData */
                 accessPointController.canConfigWifi(),
                 expandable,
             )
@@ -96,31 +95,19 @@ constructor(
                 return@coroutineScope
             }
 
-            when (wifiRepository.wifiToggleState.value) {
-                WifiToggleState.Normal -> {
-                    // If not in a transition, decide based on the Wi-Fi state.
-                    if (!wifiRepository.isWifiEnabled.value) {
-                        clickJob =
-                            satelliteDialogInteractor.mayStartSatelliteWarningDialog(
-                                context,
-                                this,
-                                TYPE_IS_WIFI,
-                            ) { isAllowClick ->
-                                if (isAllowClick) {
-                                    wifiRepository.enableWifi()
-                                }
-                            }
-                        return@coroutineScope
-                    } else {
-                        wifiRepository.disableWifi()
+            if (!wifiRepository.isWifiEnabled.value) {
+                clickJob =
+                    satelliteDialogInteractor.mayStartSatelliteWarningDialog(
+                        context,
+                        this,
+                        TYPE_IS_WIFI,
+                    ) { isAllowClick ->
+                        if (isAllowClick) {
+                            wifiRepository.enableWifi()
+                        }
                     }
-                }
-                WifiToggleState.Pausing -> {
-                    wifiRepository.disableWifi()
-                }
-                WifiToggleState.Scanning -> {
-                    wifiRepository.disableWifi()
-                }
+            } else {
+                wifiRepository.disableWifi()
             }
         }
 }
