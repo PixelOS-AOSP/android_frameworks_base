@@ -57,6 +57,7 @@ import com.android.systemui.statusbar.gesture.GesturePointerEventListener
 import com.android.systemui.statusbar.notification.InstantAppNotifier
 import com.android.systemui.statusbar.notification.headsup.StatusBarHeadsUpChangeListener
 import com.android.systemui.stylus.StylusUsiPowerStartable
+import com.android.systemui.voltage.BatteryInfoNotificationController
 import com.android.systemui.temporarydisplay.chipbar.ChipbarCoordinator
 import com.android.systemui.usb.StorageNotification
 import com.android.systemui.util.NotificationChannels
@@ -342,4 +343,11 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(KeyguardOcclusionStartable::class)
     abstract fun bindKeyguardOcclusionStartable(impl: KeyguardOcclusionStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(BatteryInfoNotificationController::class)
+    abstract fun bindBatteryInfoNotificationController(
+        impl: BatteryInfoNotificationController
+    ): CoreStartable
 }

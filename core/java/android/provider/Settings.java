@@ -6763,6 +6763,15 @@ public final class Settings {
                 "accessibility_force_invert_color_override_packages_to_disable";
 
         /**
+         * Whether to show the persistent battery stats notification.
+         * Shows realtime current draw, temperature, time remaining, and
+         * cumulative screen-on/off discharge stats since last charge.
+         * 0 = disabled (default), 1 = enabled
+         * @hide
+         */
+        public static final String BATTERY_INFO_NOTIFICATION = "battery_info_notification";
+
+        /**
          * Setting to determine whether or not to show the battery percentage in the status bar.
          *    0 - Don't show percentage
          *    1 - Show percentage
