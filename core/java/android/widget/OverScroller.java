@@ -74,6 +74,8 @@ public class OverScroller {
         }
     }
 
+    private final boolean mFlingBoost;
+
     private static final int DEFAULT_DURATION = 250;
     private static final int SCROLL_MODE = 0;
     private static final int FLING_MODE = 1;
@@ -125,6 +127,7 @@ public class OverScroller {
         mClock = clock;
         mScrollerX = new SplineOverScroller(context, clock, flywheel, true /* isHorizontal */);
         mScrollerY = new SplineOverScroller(context, clock, flywheel, false /* isHorizontal */);
+        mFlingBoost = FlingBoost.isEnabled(context);
     }
 
     /**
@@ -491,6 +494,11 @@ public class OverScroller {
         if (!isFinished() && Math.abs(velocityY) > Math.abs(velocityX)) {
             beginAnimationTrace();
         }
+
+        if (mFlingBoost) {
+            FlingBoost.onFlingStart(Math.max(mScrollerX.mDuration, mScrollerY.mDuration),
+                    Math.abs(velocityY) >= Math.abs(velocityX));
+        }
     }
 
     /**
@@ -557,6 +565,9 @@ public class OverScroller {
      * @see #forceFinished(boolean)
      */
     public void abortAnimation() {
+        if (mFlingBoost && mMode == FLING_MODE && !isFinished()) {
+            FlingBoost.onFlingEnd();
+        }
         mScrollerX.finish();
         mScrollerY.finish();
         endAnimationTrace();
