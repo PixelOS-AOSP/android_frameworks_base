@@ -737,10 +737,9 @@ public class TrickyStoreService {
             if (XPOSED_PACKAGES.contains(pkg)) continue;
             Mode mode = mPackageModes.get(pkg);
             if (mode == Mode.SKIP) continue;
-            if (mode == Mode.LEAF_HACK) return true;
-            // Only AUTO needs to know the TEE state. Probing it costs a real
-            // attested key generation, so don't do it for untargeted apps.
-            if (mode == Mode.AUTO && !isTeeBroken()) return true;
+            // Do not probe the TEE. A failed probe used to skip the re-sign
+            // and hand the app its real chain until the next reboot.
+            if (mode == Mode.LEAF_HACK || mode == Mode.AUTO) return true;
         }
         return false;
     }
