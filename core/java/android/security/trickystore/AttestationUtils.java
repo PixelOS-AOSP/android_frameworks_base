@@ -50,6 +50,8 @@ public final class AttestationUtils {
     private static volatile boolean sBootKeyFallback;
     private static volatile boolean sBootHashFallback;
     private static volatile int sKeyMintAidlVersion;
+    // 0 until the manifest walk, then major * 10 + minor (41 for Keymaster 4.1).
+    private static int sHidlKeymasterVersion;
 
     private AttestationUtils() {}
 
@@ -425,6 +427,10 @@ public final class AttestationUtils {
         if (halVersion > 0 && sdkVersion >= 100) {
             return Math.min(sdkVersion, halVersion * 100);
         }
+        // Attestation version 4 is Keymaster 4.1. first_api_level 31 would say KeyMint 1.
+        if (sHidlKeymasterVersion >= 41) {
+            return 4;
+        }
         final int firstApiLevel = SystemProperties.getInt("ro.product.first_api_level", -1);
         if (firstApiLevel > 0) {
             return apiLevelToAttestVersion(firstApiLevel);
@@ -469,8 +475,12 @@ public final class AttestationUtils {
             if (cached != 0) return cached;
 
             int declared = findDeclaredKeyMintVersion();
-            if (declared < 1) declared = findVintfKeyMintVersion();
             final int running = findRunningKeyMintVersion();
+            // The manifest walk is the device HAL. A VINTF-only KeyMint version is
+            // not, and on Keymaster 4.1 it displaced attestation version 4.
+            if (declared < 1 && running < 1 && sHidlKeymasterVersion < 41) {
+                declared = findVintfKeyMintVersion();
+            }
             final int detected = declared > 0
                     ? (running > 0 ? Math.min(declared, running) : declared)
                     : running;
@@ -481,7 +491,12 @@ public final class AttestationUtils {
                 return detected;
             }
             sKeyMintAidlVersion = -1;
-            Log.w(TAG, "KeyMint HAL version unavailable; using Android SDK fallback");
+            if (sHidlKeymasterVersion >= 41) {
+                Log.i(TAG, "KeyMint HAL absent; using Keymaster "
+                        + (sHidlKeymasterVersion / 10) + "." + (sHidlKeymasterVersion % 10));
+            } else {
+                Log.w(TAG, "KeyMint HAL version unavailable; using Android SDK fallback");
+            }
             return -1;
         }
     }
@@ -554,6 +569,25 @@ public final class AttestationUtils {
         return a < 1 ? b : (b < 1 ? a : Math.min(a, b));
     }
 
+    private static void noteHidlKeymasterFqname(String fqname) {
+        if (fqname == null || !fqname.endsWith("::IKeymasterDevice/default")
+                || !fqname.startsWith("@")) {
+            return;
+        }
+        int sep = fqname.indexOf("::");
+        int dot = fqname.indexOf('.');
+        if (dot < 1 || sep <= dot) return;
+        try {
+            int major = Integer.parseInt(fqname.substring(1, dot));
+            int minor = Integer.parseInt(fqname.substring(dot + 1, sep));
+            if (major < 0 || minor < 0 || minor > 9) return;
+            int encoded = major * 10 + minor;
+            if (encoded > sHidlKeymasterVersion) sHidlKeymasterVersion = encoded;
+        } catch (NumberFormatException ignored) {
+            // HIDL versions that are not major.minor are ignored.
+        }
+    }
+
     private static int readKeyMintVersionFromManifest(File file) {
         if (!file.isFile()) return -1;
         int found = -1;
@@ -578,6 +612,13 @@ public final class AttestationUtils {
                         halName = null;
                         versionText = null;
                         matched = false;
+                    } else if (halDepth > 0 && "fqname".equals(tag)) {
+                        String value = parser.nextText().trim();
+                        noteHidlKeymasterFqname(value);
+                        if (aidl && (value.equals("IKeyMintDevice/default")
+                                || value.endsWith("::IKeyMintDevice/default"))) {
+                            matched = true;
+                        }
                     } else if (aidl && halDepth > 0) {
                         if ("interface".equals(tag)) {
                             interfaceDepth = parser.getDepth();
@@ -592,12 +633,6 @@ public final class AttestationUtils {
                             versionText = parser.nextText().trim();
                         } else if ("instance".equals(tag) && interfaceDepth > 0) {
                             defaultInstance |= "default".equals(parser.nextText().trim());
-                        } else if ("fqname".equals(tag)) {
-                            String value = parser.nextText().trim();
-                            if (value.equals("IKeyMintDevice/default")
-                                    || value.endsWith("::IKeyMintDevice/default")) {
-                                matched = true;
-                            }
                         }
                     }
                 } else if (event == XmlPullParser.END_TAG) {
