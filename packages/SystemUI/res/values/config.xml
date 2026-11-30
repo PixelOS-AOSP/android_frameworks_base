@@ -64,6 +64,11 @@
 
     <bool name="config_dead_zone_flash">false</bool>
 
+    <!-- Whether the screen goes black before entering AOD and AOD fades in afterwards, so the
+         display's switch to its low-power doze mode happens while black. Unlike
+         config_displayBlanksAfterDoze, waking up from AOD isn't blanked. -->
+    <bool name="config_blankEnteringDoze">false</bool>
+
     <!-- Whether to enable dimming navigation buttons when wallpaper is not visible, should be
          enabled for OLED devices to reduce/prevent burn in on the navigation bar (because of the
          black background and static button placements) and disabled for all other devices to
