@@ -709,7 +709,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
             scheduleUpdate();
         } else if (((oldState == ScrimState.AOD || oldState == ScrimState.PULSING)  // leaving doze
                 && (!mDozeParameters.getAlwaysOn() || mState == ScrimState.UNLOCKED))
-                || (mState == ScrimState.AOD && !mDozeParameters.getDisplayNeedsBlanking())) {
+                || (mState == ScrimState.AOD && !mDozeParameters.getBlankEnteringDoze())) {
             // Scheduling a frame isn't enough when:
             //  • Leaving doze and we need to modify scrim color immediately
             //  • ColorFade will not kick-in and scrim cannot wait for pre-draw.
