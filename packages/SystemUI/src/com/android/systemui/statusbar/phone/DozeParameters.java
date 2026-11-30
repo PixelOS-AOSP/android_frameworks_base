@@ -152,7 +152,7 @@ public class DozeParameters implements
         mBatteryController = batteryController;
         dumpManager.registerDumpable("DozeParameters", this);
 
-        mControlScreenOffAnimation = !getDisplayNeedsBlanking();
+        mControlScreenOffAnimation = !getBlankEnteringDoze();
         mPowerManager = powerManager;
         mPowerManager.setDozeAfterScreenOff(!mControlScreenOffAnimation);
         mScreenOffAnimationController = screenOffAnimationController;
@@ -319,6 +319,15 @@ public class DozeParameters implements
                 com.android.internal.R.bool.config_displayBlanksAfterDoze);
     }
 
+    /**
+     * @return {@code true} if the screen should go black before entering AOD, with AOD fading in
+     * afterwards. Unlike {@link #getDisplayNeedsBlanking()}, waking up isn't blanked.
+     */
+    public boolean getBlankEnteringDoze() {
+        return getDisplayNeedsBlanking()
+                || mResources.getBoolean(R.bool.config_blankEnteringDoze);
+    }
+
     public boolean shouldControlScreenOff() {
         return mControlScreenOffAnimation;
     }
@@ -332,7 +341,7 @@ public class DozeParameters implements
     }
 
     public void updateControlScreenOff() {
-        if (!getDisplayNeedsBlanking()) {
+        if (!getBlankEnteringDoze()) {
             final boolean controlScreenOff =
                     getAlwaysOn() && (mKeyguardVisible || shouldControlUnlockedScreenOff());
             if (SceneContainerFlag.isEnabled()) {
@@ -349,7 +358,7 @@ public class DozeParameters implements
      * possible if AOD isn't even enabled or if the display needs blanking.
      */
     public boolean canControlUnlockedScreenOff() {
-        return getAlwaysOn() && !getDisplayNeedsBlanking();
+        return getAlwaysOn() && !getBlankEnteringDoze();
     }
 
     /**
@@ -390,6 +399,12 @@ public class DozeParameters implements
      * delayed for a few seconds. This might be useful to play animations without reducing FPS.
      */
     public boolean shouldDelayDisplayDozeTransition() {
+        // When the screen goes black before AOD there is no screen-off animation to keep at
+        // full frame rate: AOD fades in afterwards. Switch the display to doze while it is
+        // black, so the panel's low-power mode switch isn't visible on a static AOD frame.
+        if (mResources.getBoolean(R.bool.config_blankEnteringDoze)) {
+            return false;
+        }
         if (mTransitionInteractor.getTransitionState().getValue().getTo() == KeyguardState.AOD) {
             return true;
         }
