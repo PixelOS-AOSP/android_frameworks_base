@@ -259,7 +259,7 @@ public enum ScrimState {
             final boolean alwaysOnEnabled = mDozeParameters.getAlwaysOn();
             final boolean quickPickupEnabled = mDozeParameters.isQuickPickupEnabled();
             final boolean isDocked = mDockManager.isDocked();
-            mBlankScreen = mDisplayRequiresBlanking;
+            mBlankScreen = mBlankEnteringDoze;
 
             mFrontTint = mBackgroundColor;
             mFrontAlpha = (alwaysOnEnabled || isDocked || quickPickupEnabled)
@@ -528,6 +528,7 @@ public enum ScrimState {
     DozeParameters mDozeParameters;
     DockManager mDockManager;
     boolean mDisplayRequiresBlanking;
+    boolean mBlankEnteringDoze;
     boolean mOccludeAnimationPlaying;
     boolean mWakeLockScreenSensorActive;
     boolean mKeyguardFadingAway;
@@ -548,6 +549,7 @@ public enum ScrimState {
         mDozeParameters = dozeParameters;
         mDockManager = dockManager;
         mDisplayRequiresBlanking = dozeParameters.getDisplayNeedsBlanking();
+        mBlankEnteringDoze = dozeParameters.getBlankEnteringDoze();
     }
 
     /** Prepare state for transition. */
