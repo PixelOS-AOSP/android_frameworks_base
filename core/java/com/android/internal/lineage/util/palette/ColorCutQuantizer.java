@@ -16,6 +16,7 @@
 
 package com.android.internal.lineage.util.palette;
 
+import android.annotation.Hide;
 import android.graphics.Color;
 import android.util.TimingLogger;
 
@@ -40,9 +41,8 @@ import com.android.internal.lineage.util.palette.Palette.Swatch;
  * have roughly the same population, where this quantizer divides boxes based on their color volume.
  * This means that the color space is divided into distinct colors, rather than representative
  * colors.
- *
- * @hide
  */
+@Hide
 final class ColorCutQuantizer {
 
     private static final String LOG_TAG = "ColorCutQuantizer";

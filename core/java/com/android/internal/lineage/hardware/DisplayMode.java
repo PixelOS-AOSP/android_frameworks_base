@@ -16,6 +16,7 @@
 
 package com.android.internal.lineage.hardware;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -89,7 +90,7 @@ public class DisplayMode implements Parcelable {
         parcelInfo.complete();
     }
 
-    /** @hide */
+    @Hide
     public static final Parcelable.Creator<DisplayMode> CREATOR =
             new Parcelable.Creator<DisplayMode>() {
         public DisplayMode createFromParcel(Parcel in) {

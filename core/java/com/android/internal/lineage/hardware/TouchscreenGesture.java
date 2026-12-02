@@ -17,6 +17,7 @@
 
 package com.android.internal.lineage.hardware;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -62,7 +63,7 @@ public class TouchscreenGesture implements Parcelable {
         parcel.writeInt(keycode);
     }
 
-    /** @hide */
+    @Hide
     public static final Parcelable.Creator<TouchscreenGesture> CREATOR =
             new Parcelable.Creator<TouchscreenGesture>() {
 

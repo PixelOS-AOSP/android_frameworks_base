@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -31,9 +32,8 @@ import java.util.Objects;
  * Satellite Gateway client will use these subscriber ids to register with satellite gateway service
  * which identify user subscription with unique subscriber ids. These subscriber ids can be any
  * unique value like iccid, imsi or msisdn which is decided based upon carrier requirements.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_CARRIER_ROAMING_NB_IOT_NTN)
 public final class ProvisionSubscriberId implements Parcelable {
     /** provision subscriberId */
@@ -46,9 +46,7 @@ public final class ProvisionSubscriberId implements Parcelable {
     /** apn */
     private String mNiddApn;
 
-    /**
-     * @hide
-     */
+    @Hide
     public ProvisionSubscriberId(@NonNull String subscriberId, @NonNull int carrierId,
             @NonNull String niddApn) {
         this.mCarrierId = carrierId;
@@ -60,9 +58,7 @@ public final class ProvisionSubscriberId implements Parcelable {
         readFromParcel(in);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @FlaggedApi(Flags.FLAG_CARRIER_ROAMING_NB_IOT_NTN)
     public void writeToParcel(@NonNull Parcel out, int flags) {
@@ -85,9 +81,7 @@ public final class ProvisionSubscriberId implements Parcelable {
                 }
             };
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @FlaggedApi(Flags.FLAG_CARRIER_ROAMING_NB_IOT_NTN)
     public int describeContents() {
@@ -96,8 +90,8 @@ public final class ProvisionSubscriberId implements Parcelable {
 
     /**
      * @return provision subscriberId.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_CARRIER_ROAMING_NB_IOT_NTN)
     public String getSubscriberId() {
         return mSubscriberId;
@@ -105,8 +99,8 @@ public final class ProvisionSubscriberId implements Parcelable {
 
     /**
      * @return carrierId.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_CARRIER_ROAMING_NB_IOT_NTN)
     public int getCarrierId() {
         return mCarrierId;
@@ -114,8 +108,8 @@ public final class ProvisionSubscriberId implements Parcelable {
 
     /**
      * @return niddApn.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_CARRIER_ROAMING_NB_IOT_NTN)
     public String getNiddApn() {
         return mNiddApn;

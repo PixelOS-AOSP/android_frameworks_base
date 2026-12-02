@@ -5,6 +5,7 @@
 
 package com.android.internal.lineage.health;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -55,7 +56,8 @@ public class HealthInterface {
         }
         return sInstance;
     }
-    /** @hide **/
+
+    @Hide
     public static IHealthInterface getService() {
         if (sService != null) {
             return sService;

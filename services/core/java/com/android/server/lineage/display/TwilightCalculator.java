@@ -16,10 +16,11 @@
 
 package com.android.server.lineage.display;
 
+import android.annotation.Hide;
 import android.text.format.DateUtils;
 import android.util.FloatMath;
 
-/** @hide */
+@Hide
 public class TwilightCalculator {
 
     /** Value of {@link #mState} if it is currently day */

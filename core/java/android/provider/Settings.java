@@ -5487,8 +5487,8 @@ public final class Settings {
 
         /**
          * Whether refresh rate should be switched to 60Hz on power save mode.
-         * @hide
          */
+        @Hide
         public static final String LOW_POWER_REFRESH_RATE = "low_power_rr_switch";
 
         /**
@@ -6209,8 +6209,8 @@ public final class Settings {
          * 4 = 180 degrees (inverted portrait)
          * 8 = 270 degrees (right)
          * Setting to 0 is effectively orientation lock
-         * @hide
          */
+        @Hide
         public static final String ACCELEROMETER_ROTATION_ANGLES = "accelerometer_rotation_angles";
 
         /**
@@ -6781,8 +6781,8 @@ public final class Settings {
          * * Whether user can invert the order of the Alert Slider.
          * 0: Default
          * 1: Inverted
-         * @hide
          */
+        @Hide
         public static final String ALERT_SLIDER_ORDER = "alert_slider_order";
 
         /**
@@ -6809,40 +6809,40 @@ public final class Settings {
         /**
          * Whether charging control should be enabled.
          * The value is boolean (1 or 0).
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_ENABLED = "charging_control_enabled";
 
         /**
          * Charging control mode, one of AUTO (1; default), CUSTOM (2), or LIMIT (3).
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_MODE = "charging_control_mode";
 
         /**
          * Time when charging control is automatically activated in CUSTOM mode.
          * The value is represented as seconds from midnight.
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_START_TIME = "charging_control_start_time";
 
         /**
          * Target time when battery is fully charged in CUSTOM mode.
          * The value is represented as seconds from midnight.
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_TARGET_TIME = "charging_control_target_time";
 
         /**
          * Limit to stop charging.
-         * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_LIMIT = "charging_control_charging_limit";
 
         /**
          * Fast charging mode
-         * @hide
          */
+        @Hide
         public static final String FAST_CHARGE_MODE = "fast_charge_mode";
 
         /**
@@ -6899,122 +6899,122 @@ public final class Settings {
 
 	/**
          * Color temperature of the display during the day
-         * @hide
          */
+	@Hide
         public static final String DISPLAY_TEMPERATURE_DAY = "display_temperature_day";
 
         /**
          * Color temperature of the display at night
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_TEMPERATURE_NIGHT = "display_temperature_night";
 
         /**
          * Display color temperature adjustment mode, one of DAY (default), NIGHT, or AUTO.
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_TEMPERATURE_MODE = "display_temperature_mode";
 
         /**
          * Automatic outdoor mode
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_AUTO_OUTDOOR_MODE = "display_auto_outdoor_mode";
 
         /**
          * Reader mode
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_READING_MODE = "display_reading_mode";
 
         /**
          * Use display power saving features such as CABC or CABL
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_CABC = "display_low_power";
 
         /**
          * Use color enhancement feature of display
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_ENHANCE = "display_color_enhance";
 
         /**
          * Use auto contrast optimization feature of display
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_AUTO_CONTRAST = "display_auto_contrast";
 
         /**
          * Manual display color adjustments (RGB values as floats, separated by spaces)
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_ADJUSTMENT = "display_color_adjustment";
 
         /**
          * The current custom picture adjustment values as a delimited string
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_PICTURE_ADJUSTMENT =
                 "display_picture_adjustment";
 
         /**
          * Did we tell about how they can stop breaking their eyes?
-         * @hide
          */
+        @Hide
         public static final String LIVE_DISPLAY_HINTED = "live_display_hinted";
 
         /**
          * Anti flicker
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_ANTI_FLICKER = "display_anti_flicker";
 
         /**
          * Whether or not to vibrate when a touchscreen gesture is detected
-         * @hide
          */
+        @Hide
         public static final String TOUCHSCREEN_GESTURE_HAPTIC_FEEDBACK = "touchscreen_gesture_haptic_feedback";
 
         /**
          * Whether the HighTouchPollingRate is activated or not.
          * 0 = off, 1 = on
-         * @hide
          */
+        @Hide
         public static final String HIGH_TOUCH_POLLING_RATE_ENABLE =
                 "high_touch_polling_rate_enable";
 
         /**
          * Whether the HighTouchSensitivity is activated or not.
          * 0 = off, 1 = on
-         * @hide
          */
+        @Hide
         public static final String HIGH_TOUCH_SENSITIVITY_ENABLE =
                 "high_touch_sensitivity_enable";
 
         /**
          * Whether auto brightness is applied one shot when screen is turned on
-         * @hide
          */
+        @Hide
         public static final String AUTO_BRIGHTNESS_ONE_SHOT = "auto_brightness_one_shot";
 
         /**
          * Enable statusbar double tap gesture on to put device to sleep
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String DOUBLE_TAP_SLEEP_GESTURE = "double_tap_sleep_gesture";
 
         /**
          * Force full screen for devices with cutout
-         * @hide
          */
+        @Hide
         public static final String FORCE_FULLSCREEN_CUTOUT_APPS = "force_full_screen_cutout_apps";
 
         /**
@@ -7027,50 +7027,48 @@ public final class Settings {
         /**
          * Whether to scramble a pin unlock layout
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_PIN_SCRAMBLE_LAYOUT = "lockscreen_scramble_pin_layout";
 
         /**
          * Whether to show power menu on LockScreen
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_ENABLE_POWER_MENU = "lockscreen_enable_power_menu";
 
         /**
          * Whether the torch launch gesture when the screen is off should be enabled.
-         * @hide
          */
+        @Hide
         public static final String TORCH_POWER_BUTTON_GESTURE = "torch_power_button_gesture";
 
         /**
          * Whether the phone vibrates on connect
-         * @hide
          */
+        @Hide
         public static final String VIBRATE_ON_CONNECT = "vibrate_on_connect";
 
         /**
          * Whether the phone vibrates on call waiting
-         * @hide
          */
+        @Hide
         public static final String VIBRATE_ON_CALLWAITING = "vibrate_on_callwaiting";
 
         /**
          * Whether the phone vibrates on disconnect
-         * @hide
          */
+        @Hide
         public static final String VIBRATE_ON_DISCONNECT = "vibrate_on_disconnect";
 
         /**
          * Whether to enable advanced reboot
-         * @hide
          */
+        @Hide
         @Readable
         public static final String ADVANCED_REBOOT = "advanced_reboot";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SCREENSHOT_SHUTTER_SOUND = "screenshot_shutter_sound";
 
         /**
@@ -7086,26 +7084,26 @@ public final class Settings {
 
         /**
          * Whether to enable smart 5G mode
-         * @hide
          */
+        @Hide
         public static final String SMART_5G = "smart_5g";
 
        /**
          * Whether or not volume button music controls should be enabled to seek media tracks
-         * @hide
          */
+       @Hide
         public static final String VOLBTN_MUSIC_CONTROLS = "volbtn_music_controls";
 
         /**
          * Whether to take partial screenshot with volume down + power click.
-         * @hide
 	 */
+        @Hide
         public static final String CLICK_PARTIAL_SCREENSHOT = "click_partial_screenshot";
 
         /**
          * Three Finger Gesture from Oppo
-         * @hide
          */
+        @Hide
         public static final String THREE_FINGER_GESTURE = "three_finger_gesture";
 
         /**
@@ -9149,20 +9147,20 @@ public final class Settings {
 
         /**
          * Determines the width and height of the LockPatternView widget
-         * @hide
          */
+        @Hide
         public static final String LOCK_PATTERN_SIZE = "lock_pattern_size";
 
         /**
          * Whether lock pattern will show dots (0 = false, 1 = true)
-         * @hide
          */
+        @Hide
         public static final String LOCK_DOTS_VISIBLE = "lock_pattern_dotsvisible";
 
         /**
          * Whether lockscreen error pattern is visible (0 = false, 1 = true)
-         * @hide
          */
+        @Hide
         public static final String LOCK_SHOW_ERROR_PATH = "lock_pattern_show_error_path";
 
         /**
@@ -13064,7 +13062,8 @@ public final class Settings {
 
         @SystemApi
         public static final int VOLUME_HUSH_MUTE = 2;
-        /** @hide */
+
+        @Hide
         public static final int VOLUME_HUSH_CYCLE = 3;
 
         /**
@@ -13741,8 +13740,8 @@ public final class Settings {
 
         /**
          * Whether to use black theme for dark mode
-         * @hide
          */
+        @Hide
         public static final String BERRY_BLACK_THEME = "berry_black_theme";
 
         /**
@@ -13751,14 +13750,14 @@ public final class Settings {
          * 1 = Display up-stream traffic only
          * 2 = Display down-stream traffic only
          * 3 = Display both up- and down-stream traffic
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_MODE = "network_traffic_mode";
 
         /**
          * Whether or not to hide the network traffic indicator when there is no activity
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_AUTOHIDE = "network_traffic_autohide";
 
         /**
@@ -13768,8 +13767,8 @@ public final class Settings {
          * 2 = kByte/s
          * 3 = MByte/s
          * 4 = automatic kByte/s or MByte/s
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_UNITS = "network_traffic_units";
 
         /**
@@ -14047,8 +14046,8 @@ public final class Settings {
          * Tethering.java
          * packages/modules/Connectivity/Tethering/src/com/android/networkstack/tethering/
          * UpstreamNetworkMonitor.java
-         * @hide
          */
+        @Hide
         public static final String TETHERING_ALLOW_VPN_UPSTREAMS = "tethering_allow_vpn_upstreams";
 
         /**
@@ -14093,8 +14092,8 @@ public final class Settings {
 
 	/**
          * Whether touch hovering is enabled on supported hardware
-         * @hide
          */
+	@Hide
         public static final String FEATURE_TOUCH_HOVERING = "feature_touch_hovering";
 
         /**
@@ -14207,8 +14206,8 @@ public final class Settings {
 
         /**
          * Whether to trigger doze for new notifications
-         * @hide
          */
+        @Hide
         public static final String DOZE_FOR_NOTIFICATIONS = "doze_for_notifications";
 
         /**
@@ -19776,9 +19775,8 @@ public final class Settings {
 
         /**
          * A list of uids that are allowed to use restricted networks.
-         *
-         * @hide
          */
+        @Hide
         public static final String UIDS_ALLOWED_ON_RESTRICTED_NETWORKS =
                 "uids_allowed_on_restricted_networks";
 
@@ -20901,8 +20899,8 @@ public final class Settings {
 
         /**
          * Control whether FLAG_SECURE is ignored for all windows.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String WINDOW_IGNORE_SECURE = "window_ignore_secure";
 
@@ -21014,8 +21012,8 @@ public final class Settings {
 
         /**
          * Whether to wake the display when plugging or unplugging the charger
-         * @hide
          */
+        @Hide
         public static final String WAKE_WHEN_PLUGGED_OR_UNPLUGGED =
                 "wake_when_plugged_or_unplugged";
 

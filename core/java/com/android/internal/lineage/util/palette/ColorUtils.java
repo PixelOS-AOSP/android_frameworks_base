@@ -16,13 +16,13 @@
 
 package com.android.internal.lineage.util.palette;
 
+import android.annotation.Hide;
 import android.graphics.Color;
 
 /**
  * A set of color-related utility methods, building upon those available in {@code Color}.
- *
- * @hide
  */
+@Hide
 public class ColorUtils {
 
     private static final int MIN_ALPHA_SEARCH_MAX_ITERATIONS = 10;
