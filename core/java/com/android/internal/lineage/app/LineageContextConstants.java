@@ -16,17 +16,16 @@
 
 package com.android.internal.lineage.app;
 
+import android.annotation.Hide;
 import android.annotation.SdkConstant;
 
 /**
- * @hide
  * TODO: We need to somehow make these managers accessible via getSystemService
  */
+@Hide
 public final class LineageContextConstants {
 
-    /**
-     * @hide
-     */
+    @Hide
     private LineageContextConstants() {
         // Empty constructor
     }
@@ -38,16 +37,14 @@ public final class LineageContextConstants {
      *
      * @see android.content.Context#getSystemService
      * @see com.android.internal.lineage.LineageHardwareManager
-     *
-     * @hide
      */
+    @Hide
     public static final String LINEAGE_HARDWARE_SERVICE = "lineagehardware";
 
     /**
      * Manages display color adjustments
-     *
-     * @hide
      */
+    @Hide
     public static final String LINEAGE_LIVEDISPLAY_SERVICE = "lineagelivedisplay";
 
     /**
@@ -56,9 +53,8 @@ public final class LineageContextConstants {
      *
      * @see android.content.Context#getSystemService
      * @see lineageos.health.HealthInterface
-     *
-     * @hide
      */
+    @Hide
     public static final String LINEAGE_HEALTH_INTERFACE = "lineagehealth";
 
 }

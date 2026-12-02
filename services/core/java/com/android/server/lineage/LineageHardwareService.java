@@ -16,6 +16,7 @@
  */
 package com.android.server.lineage;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.Intent;
 import android.os.IBinder;
@@ -52,7 +53,7 @@ import com.android.internal.lineage.hardware.SunlightEnhancement;
 import static com.android.server.display.color.DisplayTransformManager.LEVEL_COLOR_MATRIX_NIGHT_DISPLAY;
 import static com.android.server.display.color.DisplayTransformManager.LEVEL_COLOR_MATRIX_GRAYSCALE;
 
-/** @hide */
+@Hide
 public class LineageHardwareService extends SystemService {
 
     private static final boolean DEBUG = true;

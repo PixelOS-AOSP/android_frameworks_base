@@ -16,6 +16,7 @@
  */
 package com.android.internal.lineage.hardware;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -70,9 +71,10 @@ public class LiveDisplayManager {
      */
     public static final int MODE_DAY = 4;
 
-    /** @hide */
+    @Hide
     public static final int MODE_FIRST = MODE_OFF;
-    /** @hide */
+
+    @Hide
     public static final int MODE_LAST = MODE_DAY;
 
     /**
@@ -136,9 +138,10 @@ public class LiveDisplayManager {
     public static final int ADJUSTMENT_INTENSITY = 2;
     public static final int ADJUSTMENT_CONTRAST = 3;
 
-    /** @hide */
+    @Hide
     public static final int FEATURE_FIRST = FEATURE_CABC;
-    /** @hide */
+
+    @Hide
     public static final int FEATURE_LAST = FEATURE_ANTI_FLICKER;
 
     private static final String TAG = "LiveDisplay";
@@ -150,8 +153,9 @@ public class LiveDisplayManager {
     private static ILiveDisplayService sService;
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     private LiveDisplayManager(Context context) {
         Context appContext = context.getApplicationContext();
         if (appContext != null) {
@@ -180,7 +184,7 @@ public class LiveDisplayManager {
         return sInstance;
     }
 
-    /** @hide */
+    @Hide
     public static ILiveDisplayService getService() {
         if (sService != null) {
             return sService;

@@ -16,6 +16,7 @@
 
 package com.android.internal.lineage.util;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 
 /**
@@ -60,8 +61,8 @@ public final class Concierge {
      *
      * This parcelable version should be the latest version API version listed in
      * {@link LINEAGE_VERSION_CODES}
-     * @hide
      */
+    @Hide
     public static final int PARCELABLE_VERSION = 9;
 
     /**

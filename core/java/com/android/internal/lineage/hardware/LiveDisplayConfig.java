@@ -22,6 +22,7 @@ import static com.android.internal.lineage.hardware.LiveDisplayManager.MODE_FIRS
 import static com.android.internal.lineage.hardware.LiveDisplayManager.MODE_LAST;
 import static com.android.internal.lineage.hardware.LiveDisplayManager.MODE_OFF;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Range;
@@ -371,7 +372,7 @@ public class LiveDisplayConfig implements Parcelable {
                              mContrastRange, mSaturationThresholdRange);
     }
 
-    /** @hide */
+    @Hide
     public static final Parcelable.Creator<LiveDisplayConfig> CREATOR =
             new Parcelable.Creator<LiveDisplayConfig>() {
         public LiveDisplayConfig createFromParcel(Parcel in) {

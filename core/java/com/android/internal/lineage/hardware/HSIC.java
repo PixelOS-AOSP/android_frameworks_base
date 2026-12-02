@@ -15,6 +15,7 @@
  */
 package com.android.internal.lineage.hardware;
 
+import android.annotation.Hide;
 import android.graphics.Color;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -109,9 +110,7 @@ public class HSIC implements Parcelable {
         parcel.writeFloatArray(toFloatArray());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final Parcelable.Creator<HSIC> CREATOR =
             new Parcelable.Creator<HSIC>() {
                 public HSIC createFromParcel(Parcel in) {

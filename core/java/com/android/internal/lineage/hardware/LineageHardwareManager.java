@@ -16,6 +16,7 @@
  */
 package com.android.internal.lineage.hardware;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -186,8 +187,9 @@ public final class LineageHardwareManager {
     private HashMap<Integer, IBinder> mAIDLMap = new HashMap<Integer, IBinder>();
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     private LineageHardwareManager(Context context) {
         Context appContext = context.getApplicationContext();
         if (appContext != null) {
@@ -229,7 +231,7 @@ public final class LineageHardwareManager {
         return sLineageHardwareManagerInstance;
     }
 
-    /** @hide */
+    @Hide
     public static ILineageHardwareService getService() {
         if (sService != null) {
             return sService;
@@ -324,9 +326,8 @@ public final class LineageHardwareManager {
 
     /**
      * String version for preference constraints
-     *
-     * @hide
      */
+    @Hide
     public boolean isSupported(String feature) {
         if (!feature.startsWith("FEATURE_")) {
             return false;
@@ -488,25 +489,15 @@ public final class LineageHardwareManager {
         return arr[idx];
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public static final int COLOR_CALIBRATION_RED_INDEX = 0;
-    /**
-     * {@hide}
-     */
+    @Hide
     public static final int COLOR_CALIBRATION_GREEN_INDEX = 1;
-    /**
-     * {@hide}
-     */
+    @Hide
     public static final int COLOR_CALIBRATION_BLUE_INDEX = 2;
-    /**
-     * {@hide}
-     */
+    @Hide
     public static final int COLOR_CALIBRATION_MIN_INDEX = 3;
-    /**
-     * {@hide}
-     */
+    @Hide
     public static final int COLOR_CALIBRATION_MAX_INDEX = 4;
 
     private int[] getDisplayColorCalibrationArray() {

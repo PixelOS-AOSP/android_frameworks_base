@@ -16,13 +16,13 @@
 
 package com.android.internal.lineage.util.palette;
 
+import android.annotation.Hide;
+
 import java.util.List;
 
 import com.android.internal.lineage.util.palette.Palette.Swatch;
 
-/**
- * @hide
- */
+@Hide
 class DefaultGenerator extends Palette.Generator {
 
     private static final float TARGET_DARK_LUMA = 0.26f;

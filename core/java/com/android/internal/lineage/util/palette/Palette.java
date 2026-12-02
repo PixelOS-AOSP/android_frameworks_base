@@ -16,6 +16,7 @@
 
 package com.android.internal.lineage.util.palette;
 
+import android.annotation.Hide;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.AsyncTask;
@@ -61,9 +62,8 @@ import java.util.List;
  *     }
  * });
  * </pre>
- *
- * @hide
  */
+@Hide
 public final class Palette {
 
     /**
