@@ -3126,6 +3126,14 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
 
         long bitmapCacheMemoryUsage = widget.views.estimateMemoryUsage();
         long totalMemoryUsage = bitmapCacheMemoryUsage + widget.views.estimateIconMemoryUsage();
+        if (com.android.internal.util.custom.PixelPropsUtils
+                .isSystemLauncher(Binder.getCallingUid())) {
+            if (totalMemoryUsage > mMaxWidgetBitmapMemory) {
+                Slog.i(TAG, "Bypassing memory usage limit for whitelisted launcher (used: "
+                        + totalMemoryUsage + ", max: " + mMaxWidgetBitmapMemory + ")");
+            }
+            return;
+        }
         if (CompatChanges.isChangeEnabled(
                 ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT,
                 widget.provider.id.componentName.getPackageName(),
