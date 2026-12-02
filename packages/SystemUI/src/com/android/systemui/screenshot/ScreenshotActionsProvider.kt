@@ -91,12 +91,12 @@ constructor(
                 // before showing the open button.
                 actionsCallback.provideActionButton(actions.openButton())
             }
-            actionsCallback.provideActionButton(actions.deleteButton(applicationScope))
         } else {
             // The edit button is intentionally hidden on large-screen devices since the screenshot
             // thumbnail serves the same action.
             actionsCallback.provideActionButton(actions.editButton())
         }
+        actionsCallback.provideActionButton(actions.deleteButton(applicationScope))
     }
 
     override fun onScrollChipReady(onClick: ScrollClickCallback) {
