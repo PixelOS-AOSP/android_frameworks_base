@@ -267,6 +267,14 @@ constructor(
         )
     }
 
+    /** Notifies that the battery was clicked. */
+    fun onBatteryClicked() {
+        activityStarter.postStartActivityDismissingKeyguard(
+            Intent(Intent.ACTION_POWER_USAGE_SUMMARY),
+            0,
+        )
+    }
+
     override suspend fun onActivated() {
         coroutineScope {
             launch { clockViewModel.activate() }
