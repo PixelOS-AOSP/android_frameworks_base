@@ -162,8 +162,9 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                 .semantics { isTraversalGroup = true },
     ) {
         repeat(9) { index ->
+            val buttonDigit = viewModel.digitOrder[index]
             DigitButton(
-                digit = index + 1,
+                digit = buttonDigit,
                 isInputEnabled = viewModel.isInputEnabled(),
                 onClicked = { digit ->
                     sendAccessibilityEvent(
@@ -185,7 +186,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                     if (focusAnythingOnBouncer2())
                         Modifier.onFocusChanged {
                             viewModel.onButtonFocusChanged(
-                                PinBouncerButton.Digit(index + 1),
+                                PinBouncerButton.Digit(buttonDigit),
                                 it.isFocused,
                             )
                         }
@@ -248,17 +249,18 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                 else Modifier,
         )
 
+        val bottomDigit = viewModel.digitOrder[9]
         DigitButton(
-            digit = 0,
+            digit = bottomDigit,
             isInputEnabled = viewModel.isInputEnabled(),
-            onClicked = {
+            onClicked = { digit ->
                 sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
                     PinAccessibilityEvent.DigitAdded(
                         pinLengthBeforeChange = viewModel.enteredPinLength,
-                        digitAdded = 0,
+                        digitAdded = digit,
                     )
                 }
-                viewModel.onPinButtonClicked(0)
+                viewModel.onPinButtonClicked(digit)
             },
             scaling = buttonScaleAnimatables[10]::value,
             isAnimationEnabled = isDigitButtonAnimationEnabled,
@@ -267,7 +269,10 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             modifier =
                 if (focusAnythingOnBouncer2())
                     Modifier.onFocusChanged {
-                        viewModel.onButtonFocusChanged(PinBouncerButton.Digit(0), it.isFocused)
+                        viewModel.onButtonFocusChanged(
+                            PinBouncerButton.Digit(bottomDigit),
+                            it.isFocused,
+                        )
                     }
                 else Modifier,
         )
