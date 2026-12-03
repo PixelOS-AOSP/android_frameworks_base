@@ -32,8 +32,11 @@ import com.android.systemui.screencapture.record.smallscreen.domain.interactor.R
 import com.android.systemui.screencapture.record.smallscreen.shared.model.currentTargetModel
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
+import com.android.systemui.screenrecord.domain.interactor.defaultRecordingRelay
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -88,6 +91,12 @@ constructor(
     val longerDuration: Boolean by interactor::longerDuration
 
     val hevc: Boolean by interactor::hevc
+
+    val skipTime: Boolean by interactor::skipTime
+
+    /** Countdown before the recording starts. */
+    val recordingDelay: Duration
+        get() = if (skipTime) SKIP_TIME_DELAY else defaultRecordingRelay
 
     var shouldRecordDevice: Boolean
         get() =
@@ -184,11 +193,17 @@ constructor(
         interactor.hevc = hevc
     }
 
+    fun setSkipTime(skipTime: Boolean) {
+        interactor.skipTime = skipTime
+    }
+
     @AssistedFactory
     interface Factory {
         fun create(): ScreenCaptureRecordParametersViewModel
     }
 }
+
+private val SKIP_TIME_DELAY = 100.milliseconds
 
 private fun UiEventLogger.logShouldShowTapsChanged(shouldShowTaps: Boolean, isRecording: Boolean) {
     if (isRecording) {
