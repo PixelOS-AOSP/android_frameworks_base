@@ -317,6 +317,7 @@ fun ContentScope.CollapsedShadeHeader(
                             viewModel = viewModel,
                             showIcon = true,
                             useExpandedFormat = useExpandedTextFormat,
+                            onClick = viewModel::onBatteryClicked,
                             modifier =
                                 if (LocalConfiguration.current.equals(ORIENTATION_PORTRAIT)) {
                                     Modifier.padding(vertical = 8.dp)
@@ -536,6 +537,7 @@ fun ContentScope.ExpandedShadeHeader(
                         showIcon = true,
                         useExpandedFormat = true,
                         textColor = textColor,
+                        onClick = viewModel::onBatteryClicked,
                     )
                 }
             }
@@ -904,7 +906,9 @@ private fun BatteryInfo(
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     chipHighlightModel: ChipHighlightModel? = null,
+    onClick: (() -> Unit)? = null,
 ) {
+    val view = LocalView.current
     val isQuickSettingsDarkTheme = isSystemInDarkTheme()
     // `viewModel.isShadeAreaDark` does not account for when the shade is pulled down and scrim is
     // applied behind the battery. Use `isSystemInDarkTheme` for sufficient contrast against the
@@ -923,7 +927,16 @@ private fun BatteryInfo(
         showIcon = showIcon,
         showEstimate = useExpandedFormat,
         textColor = textColor,
-        modifier = modifier.sysuiResTag(ShadeHeader.TestTags.BatteryTestTag),
+        modifier =
+            modifier
+                .thenIf(onClick != null) {
+                    Modifier.clickable {
+                        if (onClick != null) {
+                            onClickWithSound(view, "battery", onClick)
+                        }
+                    }
+                }
+                .sysuiResTag(ShadeHeader.TestTags.BatteryTestTag),
     )
 }
 
