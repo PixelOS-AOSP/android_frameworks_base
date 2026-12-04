@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 Paranoid Android
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="smartspace_content_desc">At a glance</string>
+    <string name="smartspace_flight_qr_code">QR code</string>
+    <string name="smartspace_icu_date_pattern" translatable="false">EEEMMMd</string>
+    <string name="accessibility_next_alarm">Next alarm at <xliff:g id="time" example="7:00">%s</xliff:g></string>
+    <string name="accessibility_smartspace_page">Page <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g></string>
+    <string name="generic_smartspace_concatenated_desc"><xliff:g id="icon_description" example="Sunny">%1$s</xliff:g>, <xliff:g id="text" example="72°">%2$s</xliff:g></string>
+</resources>

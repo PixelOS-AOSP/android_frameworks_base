@@ -193,6 +193,8 @@ import com.android.systemui.wallet.dagger.WalletModule;
 import com.android.systemui.wmshell.BubblesManager;
 import com.android.wm.shell.bubbles.Bubbles;
 
+import co.aospa.systemui.smartspace.dagger.ParanoidSmartspaceModule;
+
 import dagger.Binds;
 import dagger.BindsOptionalOf;
 import dagger.Module;
@@ -297,6 +299,7 @@ import javax.inject.Named;
         SecurityRepositoryModule.class,
         ScreenRecordModule.class,
         SmartspaceModule.class,
+        ParanoidSmartspaceModule.class,
         StatusBarEventsModule.class,
         StatusBarFeaturePodsModule.class,
         StatusBarModule.class,

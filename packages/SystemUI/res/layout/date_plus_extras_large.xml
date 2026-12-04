@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<co.aospa.systemui.smartspace.DateSmartspaceView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:id="@+id/date_smartspace_view_large"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/date_weather_view_height">
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:focusable="true"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent">
+        <ImageView
+            android:id="@+id/dnd_icon"
+            android:focusable="true"
+            android:visibility="gone"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/enhanced_smartspace_base_action_icon_margin"/>
+        <co.aospa.systemui.smartspace.IcuDateTextView
+            android:id="@+id/date"
+            android:focusable="true"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/enhanced_smartspace_base_action_icon_margin"
+            style="@style/DateWeatherText"/>
+    </LinearLayout>
+    <co.aospa.systemui.smartspace.DoubleShadowTextView
+        android:gravity="center_vertical"
+        android:id="@+id/alarm_text_view"
+        android:focusable="true"
+        android:visibility="gone"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        style="@style/DateWeatherText"/>
+</co.aospa.systemui.smartspace.DateSmartspaceView>
