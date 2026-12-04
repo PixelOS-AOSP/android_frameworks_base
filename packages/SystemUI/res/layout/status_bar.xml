@@ -162,6 +162,8 @@
                         android:id="@+id/network_traffic"
                         android:layout_width="wrap_content"
                         android:layout_height="match_parent"
+                        android:layoutDirection="locale"
+                        android:paddingEnd="@dimen/status_bar_composable_icon_spacing"
                         android:maxLines="2"
                         android:gravity="center"
                     />
