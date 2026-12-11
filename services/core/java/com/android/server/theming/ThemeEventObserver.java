@@ -133,6 +133,10 @@ public class ThemeEventObserver {
                 Settings.Secure.getUriFor(Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES),
                 false, mThemeSettingsObserver, UserHandle.USER_ALL);
 
+        resolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.BERRY_BLACK_THEME),
+                false, mBlackThemeObserver, UserHandle.USER_ALL);
+
         // Overlay Changes
         final IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_OVERLAY_CHANGED);
@@ -243,5 +247,22 @@ public class ThemeEventObserver {
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
+    }
+
+    final ContentObserver mBlackThemeObserver = new ContentObserver(
+            BackgroundThread.getHandler()) {
+        @Override
+        public void onChange(boolean selfChange, @NonNull Collection<Uri> uris, int flags,
+                int userId) {
+            handleBlackThemeChanged(userId);
+        }
+    };
+
+    void handleBlackThemeChanged(int userId) {
+        if (mEnvironment.shouldIgnoreEventForUser(userId, "onBlackThemeChanged")) {
+            return;
+        }
+        Slog.d(TAG, "User: " + userId + " changed the black theme setting");
+        mDispatcher.onBlackThemeChanged(userId);
     }
 }
