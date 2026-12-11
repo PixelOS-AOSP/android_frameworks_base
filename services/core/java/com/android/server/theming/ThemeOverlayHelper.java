@@ -57,6 +57,8 @@ public class ThemeOverlayHelper {
     private static final String ANDROID_PACKAGE = "android";
 
     private static final String OVERLAY_NAME_DYNAMIC = "dynamic";
+    private static final String OVERLAY_BLACK_THEME =
+            "org.lineageos.overlay.customization.blacktheme";
 
     private final OverlayManagerInternal mOverlayManager;
 
@@ -70,16 +72,18 @@ public class ThemeOverlayHelper {
      * @param snapshot       The snapshot containing all necessary user, profile, and color info.
      * @param applyToSystem  Whether to apply overlays to the system user as well.
      * @param shouldRegister Whether to register the overlays (true) or just enable them (false).
+     * @param useBlackTheme  Whether the pure black overlay should be enabled.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void applyCurrentStateOverlays(ThemeStatePair.OverlaySnapshot snapshot,
-            boolean applyToSystem, boolean shouldRegister) throws CancellationException {
+            boolean applyToSystem, boolean shouldRegister, boolean useBlackTheme)
+            throws CancellationException {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: applyCurrentStateOverlays");
         try {
             if (shouldRegister || areOverlaysMissing(snapshot.userId())) {
-                registerAndEnableOverlays(snapshot, applyToSystem);
+                registerAndEnableOverlays(snapshot, applyToSystem, useBlackTheme);
             } else if (applyToSystem) {
-                enableOverlaysOnly(snapshot);
+                enableOverlaysOnly(snapshot, useBlackTheme);
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
@@ -202,7 +206,8 @@ public class ThemeOverlayHelper {
      * The "Light" path: Only enables existing overlays.
      * Avoids expensive color calculation and object allocation.
      */
-    private void enableOverlaysOnly(ThemeStatePair.OverlaySnapshot snapshot) {
+    private void enableOverlaysOnly(ThemeStatePair.OverlaySnapshot snapshot,
+            boolean useBlackTheme) {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: enableOverlaysOnly");
         try {
             final int userId = snapshot.userId();
@@ -218,7 +223,7 @@ public class ThemeOverlayHelper {
             final OverlayIdentifier identifier = new OverlayIdentifier(ANDROID_PACKAGE,
                     OVERLAY_NAME_DYNAMIC + "_" + userId);
             addToTransaction(transaction, identifier, userId, /* applyToSystem */ true,
-                    snapshot.profiles());
+                    snapshot.profiles(), useBlackTheme);
             checkCancellation();
 
             commitTransaction(transaction);
@@ -231,7 +236,7 @@ public class ThemeOverlayHelper {
      * The "Heavy" path: Creates, Registers, and Enables overlays.
      */
     private void registerAndEnableOverlays(ThemeStatePair.OverlaySnapshot snapshot,
-            boolean applyToSystem) {
+            boolean applyToSystem, boolean useBlackTheme) {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: registerAndEnableOverlays");
         try {
             final int userId = snapshot.userId();
@@ -246,7 +251,7 @@ public class ThemeOverlayHelper {
 
             transaction.registerFabricatedOverlay(overlay);
             addToTransaction(transaction, overlay.getIdentifier(), userId, applyToSystem,
-                    snapshot.profiles());
+                    snapshot.profiles(), useBlackTheme);
             checkCancellation();
 
             commitTransaction(transaction);
@@ -257,18 +262,31 @@ public class ThemeOverlayHelper {
 
     private void addToTransaction(OverlayManagerTransaction.Builder transaction,
             OverlayIdentifier identifier, int userId, boolean applyToSystem,
-            Set<Integer> profileIds) {
+            Set<Integer> profileIds, boolean useBlackTheme) {
         transaction.setEnabled(identifier, true, userId);
+        setBlackThemeEnabled(transaction, userId, useBlackTheme);
 
         // All generated color overlays must also be applied to the system user for SystemUI.
         if (applyToSystem && userId != UserHandle.SYSTEM.getIdentifier()) {
             transaction.setEnabled(identifier, true, UserHandle.SYSTEM.getIdentifier());
+            setBlackThemeEnabled(transaction, UserHandle.SYSTEM.getIdentifier(), useBlackTheme);
         }
 
         // And to all associated managed profiles.
         for (int profileId : profileIds) {
             transaction.setEnabled(identifier, true, profileId);
+            setBlackThemeEnabled(transaction, profileId, useBlackTheme);
         }
+    }
+
+    // Enabling an overlay also raises it to the highest priority, so the black overlay has to be
+    // enabled after the dynamic one for its surface colors to win.
+    private void setBlackThemeEnabled(OverlayManagerTransaction.Builder transaction, int userId,
+            boolean enabled) {
+        if (mOverlayManager.getOverlayInfo(OVERLAY_BLACK_THEME, UserHandle.of(userId)) == null) {
+            return;
+        }
+        transaction.setEnabled(new OverlayIdentifier(OVERLAY_BLACK_THEME), enabled, userId);
     }
 
     private boolean commitTransaction(OverlayManagerTransaction.Builder transaction) {

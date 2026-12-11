@@ -685,6 +685,14 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
     }
 
     /**
+     * Called when the pure black theme setting changes.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onBlackThemeChanged(int userId) {
+        mStateManager.onBlackThemeChange(userId);
+    }
+
+    /**
      * Called when a profile is added.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
