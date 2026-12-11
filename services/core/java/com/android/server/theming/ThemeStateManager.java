@@ -23,6 +23,7 @@ import android.content.Context;
 import android.content.theming.ThemeStyle;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -189,6 +190,23 @@ public class ThemeStateManager {
             statePair.setDeferUpdatesOnLock(false);
         }
         statePair.applyContrast(value);
+        reevaluateSystemTheme();
+    }
+
+    /**
+     * Called when the pure black theme setting changes.
+     *
+     * @param userId The ID of the user updating the theme.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onBlackThemeChange(int userId) {
+        ThemeStatePair statePair = getState(userId);
+
+        if (statePair.areUpdatesDeferredOnLock()) {
+            Slog.d(TAG, "User explicitly changed black theme, clearing deferral.");
+            statePair.setDeferUpdatesOnLock(false);
+        }
+        statePair.forceUpdate();
         reevaluateSystemTheme();
     }
 
@@ -460,11 +478,15 @@ public class ThemeStateManager {
                     || !mThemeOverlayHelper.isColorSchemeApplied(mContext, statePair.userId,
                     statePair.getDarkScheme(), statePair.getLightScheme());
 
+            boolean useBlackTheme = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.BERRY_BLACK_THEME, 0, statePair.userId) != 0;
+
             try {
                 mThemeOverlayHelper.applyCurrentStateOverlays(
                         /*statePair     */ effectiveSnapshot,
                         /*applyToSystem */ effectiveSnapshot.userId() == currentUserId,
-                        /*shouldRegister*/ shouldRegister);
+                        /*shouldRegister*/ shouldRegister,
+                        /*useBlackTheme */ useBlackTheme);
                 Slog.d(TAG,
                         "Overlay application for user " + statePair.userId + " completed in " + (
                                 System.currentTimeMillis() - beginT) + "ms");
