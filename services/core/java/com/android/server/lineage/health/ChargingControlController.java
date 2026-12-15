@@ -454,17 +454,6 @@ public class ChargingControlController extends LineageHealthFeature {
         }
     }
 
-    /**
-     * Whether the current charging control mode supports supports the mode.
-     * Available modes:
-     *     - ${@link lineageos.health.HealthInterface#MODE_AUTO}
-     *     - ${@link lineageos.health.HealthInterface#MODE_MANUAL}
-     *     - ${@link lineageos.health.HealthInterface#MODE_LIMIT}
-     */
-    private boolean isProvideSupportCCMode(int mode) {
-        return mCurrentProvider.isChargingControlModeSupported(mode);
-    }
-
     private void handleSettingChange() {
         int mode = getMode();
 
@@ -488,11 +477,18 @@ public class ChargingControlController extends LineageHealthFeature {
             }
         }
 
-        if (!isProvideSupportCCMode(mode)) {
-            Log.e(TAG, "Current provider does not support mode: " + mode
-                    + ", setting to default mode");
+        // The mode setting can change without setMode(), for example from a settings restore
+        // or another writer. Use the provider for the mode, as setMode() does. A provider that
+        // was selected for an earlier mode may not support this one: Limit has no deadline
+        // callback, and system_server stops when it gets the auto or manual mode.
+        final ChargingControlProvider provider = getProviderForMode(mode);
+        if (provider == null) {
+            Log.e(TAG, "No provider supports mode: " + mode + ", setting to default mode");
+            // A successful setMode() changes the setting again, and this method runs again.
             setMode(mDefaultMode);
+            return;
         }
+        mCurrentProvider = provider;
 
         // Reset internal states
         resetInternalState();
