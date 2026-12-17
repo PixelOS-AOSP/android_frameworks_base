@@ -1102,4 +1102,12 @@ interface IActivityManager {
     @EnforcePermission("MANAGE_ACTIVITY_TASKS")
     void setPrewarmedApps(in @nullable List<String> added, in @nullable List<String> removed,
             int userId, boolean triggerOomAdjUpdate);
+
+    String getSpoofPifConfig();
+
+    String getSpoofTrickyStoreTarget();
+
+    String getSpoofTrickyStoreKeyBox();
+
+    String getSpoofTrickyStorePatch();
 }
