@@ -138,6 +138,9 @@
    <!-- API URL to fetch PIF from -->
    <string name="config_pifUpdateUrl" translatable="false">https://raw.githubusercontent.com/PixelOS-AOSP/official_devices/{version}/API/updater/CertifiedProps/certified_build_props.json</string>
 
+   <!-- Default GitHub repository for the Pixel fingerprint catalog, as owner/name -->
+   <string name="config_pifCatalogRepo" translatable="false"></string>
+
     <!-- Define device configs on boot -->
     <string-array name="global_device_configs_override" translatable="false">
     </string-array>

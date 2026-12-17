@@ -32,7 +32,6 @@ public final class PixelDeviceRepository {
     public static final String CACHE_KEY = "pi_pixel_device_cache";
     public static final String STABLE_CACHE_KEY = "pi_pixel_stable_device_cache";
     private static final int CACHE_VERSION = 2;
-    public static final String DEFAULT_CATALOG_REPO = "PixelOS-17/pixel_catalog";
     private static final String META_KEY = "pi_pixel_catalog_meta";
     private static final int CATALOG_MAX_BYTES = 1024 * 1024;
     private static final int CATALOG_MAX_PROFILES = 256;
@@ -305,7 +304,7 @@ public final class PixelDeviceRepository {
 
             List<PixelProfile> fresh = Collections.emptyList();
             try {
-                Catalog catalog = fetchCatalog(DEFAULT_CATALOG_REPO);
+                Catalog catalog = fetchCatalog(context, null);
                 remember(context, catalog);
                 fresh = preferCanary(catalog.profiles);
             } catch (Exception e) {
@@ -338,7 +337,7 @@ public final class PixelDeviceRepository {
 
             List<PixelProfile> fresh = Collections.emptyList();
             try {
-                Catalog catalog = fetchCatalog(DEFAULT_CATALOG_REPO);
+                Catalog catalog = fetchCatalog(context, null);
                 remember(context, catalog);
                 fresh = stableOnly(catalog.profiles);
             } catch (Exception e) {
@@ -530,12 +529,28 @@ public final class PixelDeviceRepository {
     }
 
     /**
-     * owner/name, or the default catalog when repo is null or blank.
+     * Default catalog repository configured by the vendor/custom framework overlay,
+     * as owner/name. Empty when the build does not set config_pifCatalogRepo.
+     */
+    public static String defaultCatalogRepo(Context context) {
+        if (context == null) return "";
+        String repo = context.getResources().getString(
+                com.android.internal.R.string.config_pifCatalogRepo);
+        return repo == null ? "" : repo.trim();
+    }
+
+    /**
+     * owner/name, or the overlay default catalog when repo is null or blank.
      * The download host stays raw.githubusercontent.com. A full URL is rejected.
      */
-    public static String normalizeCatalogRepo(String repo) {
+    public static String normalizeCatalogRepo(Context context, String repo) {
         String trimmed = repo == null ? "" : repo.trim();
-        if (trimmed.isEmpty()) return DEFAULT_CATALOG_REPO;
+        if (trimmed.isEmpty()) {
+            trimmed = defaultCatalogRepo(context);
+            if (trimmed.isEmpty()) {
+                throw new IllegalArgumentException("no catalog repo configured");
+            }
+        }
         int slash = trimmed.indexOf('/');
         if (slash <= 0 || slash != trimmed.lastIndexOf('/')
                 || !isGitHubName(trimmed.substring(0, slash), 39)
@@ -562,8 +577,8 @@ public final class PixelDeviceRepository {
      * Downloads catalog.json from owner/name on branch main.
      * Must be called from a background thread.
      */
-    public static Catalog fetchCatalog(String repo) throws Exception {
-        String normalized = normalizeCatalogRepo(repo);
+    public static Catalog fetchCatalog(Context context, String repo) throws Exception {
+        String normalized = normalizeCatalogRepo(context, repo);
         String url = "https://raw.githubusercontent.com/" + normalized + "/main/catalog.json";
         return parseCatalog(readCatalog(url));
     }
@@ -573,7 +588,7 @@ public final class PixelDeviceRepository {
      * with a canary entry preferred over the stable entry for that codename.
      */
     public static Catalog fetchPifCatalog(Context context, String repo) throws Exception {
-        Catalog catalog = fetchCatalog(repo);
+        Catalog catalog = fetchCatalog(context, repo);
         if (context != null) {
             remember(context, catalog);
             List<PixelProfile> stable = stableOnly(catalog.profiles);
