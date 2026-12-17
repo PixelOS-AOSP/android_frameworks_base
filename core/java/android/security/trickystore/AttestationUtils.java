@@ -1,0 +1,644 @@
+package android.security.trickystore;
+
+import android.annotation.Hide;
+import android.hardware.security.keymint.Tag;
+import android.os.Build;
+import android.security.KeyStore2;
+import android.security.KeyStoreException;
+import android.os.SystemProperties;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Log;
+
+import com.android.internal.org.bouncycastle.asn1.ASN1Enumerated;
+import com.android.internal.org.bouncycastle.asn1.ASN1InputStream;
+import com.android.internal.org.bouncycastle.asn1.ASN1OctetString;
+import com.android.internal.org.bouncycastle.asn1.ASN1Sequence;
+import com.android.internal.org.bouncycastle.asn1.ASN1TaggedObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.security.*;
+import java.security.cert.*;
+
+@Hide
+public final class AttestationUtils {
+    private static final String TAG = "AttestationUtils";
+
+    private static final File CONFIG_DIR = new File("/data/adb/tricky_store");
+    private static final File BOOT_KEY_FILE = new File(CONFIG_DIR, "boot_key");
+    private static final File HBK_FILE = new File(CONFIG_DIR, "hbk");
+
+    private static volatile byte[] sBootKey;
+    private static volatile byte[] sBootHash;
+    private static volatile byte[] sModuleHash;
+    private static volatile boolean sTeeBroken = false;
+    // True while the cached boot key/hash was derived from the keybox, so it must be
+    // re-derived when the keybox changes. Persisted random values are not affected.
+    private static volatile boolean sBootKeyFallback;
+    private static volatile boolean sBootHashFallback;
+
+    private AttestationUtils() {}
+
+    public static byte[] getModuleHash() {
+        byte[] cached = sModuleHash;
+        if (cached != null) {
+            return cached.length == 0 ? null : cached;
+        }
+        synchronized (AttestationUtils.class) {
+            cached = sModuleHash;
+            if (cached != null) {
+                return cached.length == 0 ? null : cached;
+            }
+            try {
+                byte[] modulesDer = KeyStore2.getInstance()
+                        .getSupplementaryAttestationInfo(Tag.MODULE_HASH);
+                if (modulesDer == null || modulesDer.length == 0) {
+                    Log.w(TAG, "MODULE_HASH supplementary data unavailable");
+                    sModuleHash = new byte[0];
+                    return null;
+                }
+                cached = MessageDigest.getInstance("SHA-256").digest(modulesDer);
+                sModuleHash = cached;
+                return cached;
+            } catch (KeyStoreException | java.security.NoSuchAlgorithmException e) {
+                Log.w(TAG, "Unable to calculate MODULE_HASH from Keystore2", e);
+                sModuleHash = new byte[0];
+                return null;
+            } catch (RuntimeException e) {
+                Log.w(TAG, "MODULE_HASH query failed", e);
+                sModuleHash = new byte[0];
+                return null;
+            }
+        }
+    }
+
+    public static void setTeeBroken(boolean broken) {
+        sTeeBroken = broken;
+    }
+
+    public static boolean isTeeBroken() {
+        return sTeeBroken;
+    }
+
+    /**
+     * Called after a keybox replacement succeeds, not after a failed fetch. Deliberately not
+     * synchronized: the keybox is replaced from inside the service's own locks, and
+     * getBootKey()/getBootHash() take this class's lock before calling into the service.
+     */
+    public static void invalidateFallbackBootState() {
+        if (sBootKeyFallback) sBootKey = null;
+        if (sBootHashFallback) sBootHash = null;
+    }
+
+    public static boolean isNullOrZeroBootKey(byte[] key) {
+        if (key == null) return true;
+        for (byte value : key) {
+            if (value != 0) return false;
+        }
+        return true;
+    }
+
+    public static byte[] getBootKey() {
+        byte[] key = sBootKey;
+        if (!isNullOrZeroBootKey(key)) return key;
+        synchronized (AttestationUtils.class) {
+            key = sBootKey;
+            if (isNullOrZeroBootKey(key)) {
+                key = getBootKeyFromProp();
+                sBootKeyFallback = isNullOrZeroBootKey(key);
+                if (isNullOrZeroBootKey(key)) key = getBootKeyFromKeybox();
+                if (isNullOrZeroBootKey(key)) key = loadOrCreatePersisted(BOOT_KEY_FILE);
+                if (isNullOrZeroBootKey(key)) {
+                    Log.w(TAG, "No boot key from prop or keybox, using random bytes");
+                    key = generateRandomBytes(32);
+                    writePersisted(BOOT_KEY_FILE, key);
+                }
+                sBootKey = key;
+            }
+        }
+        return key;
+    }
+
+    /**
+     * Derives a fallback verified-boot hash from the active keybox's issuer certificate, used
+     * ahead of the random fallback so that, when the vbmeta prop is missing, nothing persisted
+     * exists and the TEE is broken, the RootOfTrust hash is still deterministic for a given
+     * keybox instead of changing on every boot. Domain-separated from the boot KEY digest
+     * (a plain SHA-256 of the same cert) so the two fields don't collide.
+     * Returns null if no keybox is loaded.
+     */
+    private static byte[] deriveBootHashFromKeybox() {
+        try {
+            KeyBoxManager keyBoxManager = TrickyStoreService.getInstance().getKeyBoxManager();
+            if (keyBoxManager == null || !keyBoxManager.hasKeyboxes()) {
+                return null;
+            }
+            KeyBoxManager.KeyBox keybox = keyBoxManager.getKeybox("EC");
+            if (keybox == null) {
+                keybox = keyBoxManager.getKeybox("RSA");
+            }
+            if (keybox == null || keybox.certificates == null || keybox.certificates.isEmpty()) {
+                return null;
+            }
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update("boothash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return digest.digest(keybox.certificates.get(0).getEncoded());
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to derive boot hash from keybox", e);
+            return null;
+        }
+    }
+
+    /**
+     * Derives a fallback verified-boot key from the active keybox's issuer certificate,
+     * so that when the real vbmeta property is unavailable the attested key is at least
+     * deterministic and tied to whatever keybox is actually signing the chain, rather than
+     * an arbitrary persisted random value with no relation to anything else we attest.
+     * Returns null if no keybox is currently loaded.
+     */
+    private static byte[] getBootKeyFromKeybox() {
+        try {
+            KeyBoxManager keyBoxManager = TrickyStoreService.getInstance().getKeyBoxManager();
+            if (keyBoxManager == null || !keyBoxManager.hasKeyboxes()) {
+                return null;
+            }
+            KeyBoxManager.KeyBox keybox = keyBoxManager.getKeybox("EC");
+            if (keybox == null) {
+                keybox = keyBoxManager.getKeybox("RSA");
+            }
+            if (keybox == null || keybox.certificates == null || keybox.certificates.isEmpty()) {
+                return null;
+            }
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return digest.digest(keybox.certificates.get(0).getEncoded());
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to derive boot key from keybox issuer", e);
+            return null;
+        }
+    }
+
+    /**
+     * Reads the real verified-boot public key digest from the bootloader property, so the
+     * RootOfTrust key we attest matches the device's actual verified-boot chain instead of a
+     * value with no relation to it. Falls back to the persisted random value only when the
+     * property is unavailable.
+     */
+    private static byte[] getBootKeyFromProp() {
+        String digest = SystemProperties.get("ro.boot.vbmeta.public_key_digest", null);
+        if (digest == null || digest.isEmpty() || digest.length() != 64) {
+            return null;
+        }
+        try {
+            return hexStringToByteArray(digest);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to parse vbmeta.public_key_digest", e);
+            return null;
+        }
+    }
+
+    public static byte[] getBootHash() {
+        byte[] hash = sBootHash;
+        if (hash != null) return hash;
+        synchronized (AttestationUtils.class) {
+            hash = sBootHash;
+            if (hash == null) {
+                hash = getBootHashFromProp();
+                if (hash == null) hash = readPersisted(HBK_FILE);
+                if (hash == null && !sTeeBroken) {
+                    hash = extractBootHashFromTee();
+                    if (hash != null) writePersisted(HBK_FILE, hash);
+                }
+                boolean fromKeybox = false;
+                if (hash == null) {
+                    hash = deriveBootHashFromKeybox();
+                    fromKeybox = hash != null;
+                }
+                if (hash == null) {
+                    Log.w(TAG, "Failed to get boot hash from prop, disk, TEE, and keybox, using random bytes");
+                    hash = generateRandomBytes(32);
+                    writePersisted(HBK_FILE, hash);
+                }
+                sBootHashFallback = fromKeybox;
+                sBootHash = hash;
+            }
+        }
+        return hash;
+    }
+
+    public static synchronized void initBootHash() {
+        Log.i(TAG, "initBootHash: Starting boot hash initialization");
+        byte[] hash = getBootHashFromProp();
+        if (hash != null) {
+            sBootHashFallback = false;
+            sBootHash = hash;
+            Log.i(TAG, "initBootHash: Existing vbmeta digest property found");
+            return;
+        }
+
+        hash = readPersisted(HBK_FILE);
+        if (hash == null) {
+            Log.i(TAG, "initBootHash: No prop or disk state, attempting TEE extraction");
+            hash = extractBootHashFromTee();
+            if (hash != null) writePersisted(HBK_FILE, hash);
+        } else {
+            Log.i(TAG, "initBootHash: Boot hash loaded from disk: " + bytesToHex(hash));
+        }
+        sBootHashFallback = hash == null;
+        if (hash == null) {
+            Log.w(TAG, "initBootHash: No TEE digest, trying keybox-derived fallback");
+            hash = deriveBootHashFromKeybox();
+        }
+        if (hash == null) {
+            Log.w(TAG, "initBootHash: No keybox available, using per-boot random fallback");
+            hash = generateRandomBytes(32);
+        }
+
+        if (hash != null) {
+            sBootHash = hash;
+            Log.i(TAG, "initBootHash: hash extracted/generated, setting prop");
+            setVbmetaDigestProp(bytesToHex(hash));
+        } else {
+            Log.e(TAG, "initBootHash: Failed to extract/generate boot hash");
+        }
+    }
+
+    private static void setVbmetaDigestProp(String digest) {
+        final String prop = "ro.boot.vbmeta.digest";
+        if (digest == null || !digest.matches("[0-9a-fA-F]{64}")) {
+            Log.e(TAG, "Rejecting invalid verified-boot digest format");
+            return;
+        }
+        try {
+            SystemProperties.set(prop, digest.toLowerCase(java.util.Locale.ROOT));
+            String observed = SystemProperties.get(prop, "");
+            if (observed.equalsIgnoreCase(digest)) {
+                Log.i(TAG, "Verified-boot digest property update confirmed");
+            } else {
+                Log.e(TAG, "Verified-boot digest write returned but property read-back "
+                        + "did not match; length=" + observed.length());
+            }
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Unable to publish TEE-provided digest to " + prop, e);
+        }
+    }
+
+    private static byte[] extractBootHashFromTee() {
+        final String alias = "trickystore_attestation_key";
+        KeyStore ks = null;
+        try {
+            ks = KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            // A stale probe must never influence the next probe's result.
+            if (ks.containsAlias(alias)) ks.deleteEntry(alias);
+
+            byte[] challenge = generateRandomBytes(32);
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance(
+                    KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
+            KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(alias,
+                    KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY)
+                    .setDigests(KeyProperties.DIGEST_SHA256)
+                    .setAttestationChallenge(challenge)
+                    .build();
+            kpg.initialize(spec);
+            kpg.generateKeyPair();
+
+            java.security.cert.Certificate[] chain = ks.getCertificateChain(alias);
+            if (chain == null || chain.length == 0
+                    || !(chain[0] instanceof X509Certificate)) {
+                Log.w(TAG, "TEE probe did not return an X.509 leaf");
+                return null;
+            }
+            byte[] extValue = ((X509Certificate) chain[0]).getExtensionValue(
+                    "1.3.6.1.4.1.11129.2.1.17");
+            if (extValue == null) {
+                Log.w(TAG, "TEE probe leaf lacks an attestation extension");
+                return null;
+            }
+
+            try (ASN1InputStream extStream = new ASN1InputStream(extValue)) {
+                ASN1OctetString octet = ASN1OctetString.getInstance(extStream.readObject());
+                try (ASN1InputStream descriptionStream =
+                        new ASN1InputStream(octet.getOctets())) {
+                    ASN1Sequence description = ASN1Sequence.getInstance(
+                            descriptionStream.readObject());
+                    if (description.size() < 8) {
+                        Log.w(TAG, "TEE probe produced an incomplete KeyDescription");
+                        return null;
+                    }
+                    int attestationLevel = ASN1Enumerated.getInstance(
+                            description.getObjectAt(1)).getValue().intValue();
+                    int keymasterLevel = ASN1Enumerated.getInstance(
+                            description.getObjectAt(3)).getValue().intValue();
+                    if ((attestationLevel != 1 && attestationLevel != 2)
+                            || (keymasterLevel != 1 && keymasterLevel != 2)) {
+                        Log.w(TAG, "TEE probe was not hardware attested, attestationLevel="
+                                + attestationLevel + ", keymasterLevel=" + keymasterLevel);
+                        return null;
+                    }
+                    byte[] attestedChallenge = ASN1OctetString.getInstance(
+                            description.getObjectAt(4)).getOctets();
+                    if (!MessageDigest.isEqual(challenge, attestedChallenge)) {
+                        Log.w(TAG, "TEE probe attestation challenge mismatch");
+                        return null;
+                    }
+                    ASN1Sequence tee = ASN1Sequence.getInstance(description.getObjectAt(7));
+                    for (int i = 0; i < tee.size(); i++) {
+                        ASN1TaggedObject tagged = ASN1TaggedObject.getInstance(tee.getObjectAt(i));
+                        if (tagged.getTagNo() != 704) continue;
+                        ASN1Sequence rootOfTrust = ASN1Sequence.getInstance(
+                                tagged.getBaseObject());
+                        if (rootOfTrust.size() < 4) {
+                            Log.i(TAG, "TEE reports legacy RootOfTrust without verifiedBootHash");
+                            return null;
+                        }
+                        byte[] hash = ASN1OctetString.getInstance(
+                                rootOfTrust.getObjectAt(3)).getOctets();
+                        if (hash.length != 32) {
+                            Log.w(TAG, "TEE returned unexpected verifiedBootHash length: "
+                                    + hash.length);
+                            return null;
+                        }
+                        Log.i(TAG, "TEE probe returned a hardware-level verifiedBootHash");
+                        return hash;
+                    }
+                }
+            }
+            Log.w(TAG, "TEE probe contained no RootOfTrust tag");
+            return null;
+        } catch (Exception e) {
+            Log.w(TAG, "TEE boot hash probe failed; RKP provisioning may be unavailable", e);
+            return null;
+        } finally {
+            if (ks != null) {
+                try {
+                    if (ks.containsAlias(alias)) ks.deleteEntry(alias);
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to remove temporary TEE probe key", e);
+                }
+            }
+        }
+    }
+
+    public static byte[] getBootHashFromProp() {
+        String digest = SystemProperties.get("ro.boot.vbmeta.digest", null);
+        if (digest == null || digest.isEmpty() || digest.length() != 64) {
+            return null;
+        }
+        try {
+            return hexStringToByteArray(digest);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to parse vbmeta.digest", e);
+            return null;
+        }
+    }
+
+    public static int getOsVersion() {
+        switch (Build.VERSION.SDK_INT) {
+            case Build.VERSION_CODES.Q: return 100000;
+            case Build.VERSION_CODES.R: return 110000;
+            case Build.VERSION_CODES.S: return 120000;
+            case Build.VERSION_CODES.S_V2: return 120100;
+            case Build.VERSION_CODES.TIRAMISU: return 130000;
+            case Build.VERSION_CODES.UPSIDE_DOWN_CAKE: return 140000;
+            case Build.VERSION_CODES.VANILLA_ICE_CREAM: return 150000;
+            default: return (Build.VERSION.SDK_INT - 20) * 10000;
+        }
+    }
+
+    public static int getAttestVersion() {
+        // The keybox signs this leaf. The device HAL does not, so a KeyMint 3
+        // manifest must not cap Android 17 at attestation version 300.
+        return getSdkAttestVersion();
+    }
+
+    public static int getKeymasterVersion() {
+        int attestVersion = getAttestVersion();
+        return attestVersion == 4 ? 41 : attestVersion;
+    }
+
+    private static int getSdkAttestVersion() {
+        return apiLevelToAttestVersion(Build.VERSION.SDK_INT);
+    }
+
+    private static int apiLevelToAttestVersion(int apiLevel) {
+        switch (apiLevel) {
+            case 29:
+            case 30:
+                return 4;
+            case 31:
+            case 32:
+                return 100;
+            case 33:
+                return 200;
+            case 34:
+            case 35:
+                return 300;
+            case 36:
+                return 400;
+            default:
+                return apiLevel >= 37 ? 500 : 400;
+        }
+    }
+
+    /**
+     * Resolve the three patch levels from a single configuration snapshot.
+     * The result is [system (YYYYMM), vendor (YYYYMMDD), boot (YYYYMMDD)].
+     */
+    public static int[] getPatchLevels(String[] packages) {
+        TrickyStoreService.CustomPatchLevel customLevel =
+                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages);
+        int system = getPatchLevelFromConfig(customLevel, false);
+        int vendor = getVendorPatchLevelFromConfig(customLevel, true);
+        int boot = getBootPatchLevelFromConfig(customLevel, true);
+        return new int[] {system, vendor, boot};
+    }
+
+    private static int getPatchLevelFromConfig(
+            TrickyStoreService.CustomPatchLevel level, boolean isLong) {
+        if (level != null && level.system != null) {
+            Integer parsed = parsePatchLevel(level.system, isLong);
+            if (parsed != null) return parsed;
+        }
+        return convertPatchLevel(Build.VERSION.SECURITY_PATCH, isLong);
+    }
+
+    private static int getVendorPatchLevelFromConfig(
+            TrickyStoreService.CustomPatchLevel level, boolean isLong) {
+        if (level != null && level.vendor != null) {
+            Integer parsed = parsePatchLevel(level.vendor, isLong);
+            if (parsed != null) return parsed;
+        }
+        return convertPatchLevel(Build.VERSION.SECURITY_PATCH, isLong);
+    }
+
+    private static int getBootPatchLevelFromConfig(
+            TrickyStoreService.CustomPatchLevel level, boolean isLong) {
+        if (level != null && level.boot != null) {
+            Integer parsed = parsePatchLevel(level.boot, isLong);
+            if (parsed != null) return parsed;
+        }
+        return convertPatchLevel(Build.VERSION.SECURITY_PATCH, isLong);
+    }
+
+    public static int getPatchLevel(boolean isLong) {
+        return getPatchLevel(isLong, null);
+    }
+
+    public static int getPatchLevel(boolean isLong, String[] packages) {
+        return getPatchLevelFromConfig(
+                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages), isLong);
+    }
+
+    public static int getVendorPatchLevel(boolean isLong) {
+        return getVendorPatchLevel(isLong, null);
+    }
+
+    public static int getVendorPatchLevel(boolean isLong, String[] packages) {
+        return getVendorPatchLevelFromConfig(
+                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages), isLong);
+    }
+
+    public static int getBootPatchLevel(boolean isLong) {
+        return getBootPatchLevel(isLong, null);
+    }
+
+    public static int getBootPatchLevel(boolean isLong, String[] packages) {
+        return getBootPatchLevelFromConfig(
+                TrickyStoreService.getInstance().getCustomPatchLevelForPackage(packages), isLong);
+    }
+
+    private static Integer parsePatchLevel(String value, boolean isLong) {
+        if (value == null || value.equalsIgnoreCase("no") || value.equalsIgnoreCase("prop")) {
+            return null;
+        }
+
+        String normalized = value.replace("-", "");
+        try {
+            if (normalized.length() == 8) {
+                int year = Integer.parseInt(normalized.substring(0, 4));
+                int month = Integer.parseInt(normalized.substring(4, 6));
+                int day = Integer.parseInt(normalized.substring(6, 8));
+                return isLong ? year * 10000 + month * 100 + day : year * 100 + month;
+            } else if (normalized.length() == 6) {
+                int year = Integer.parseInt(normalized.substring(0, 4));
+                int month = Integer.parseInt(normalized.substring(4, 6));
+                return isLong ? year * 10000 + month * 100 : year * 100 + month;
+            }
+        } catch (NumberFormatException e) {
+            Log.e(TAG, "Failed to parse patch level: " + value, e);
+        }
+        return null;
+    }
+
+    public static int convertPatchLevel(String patchString, boolean isLong) {
+        try {
+            String[] parts = patchString.split("-");
+            if (isLong && parts.length >= 3) {
+                return Integer.parseInt(parts[0]) * 10000 + 
+                       Integer.parseInt(parts[1]) * 100 + 
+                       Integer.parseInt(parts[2]);
+            } else if (parts.length >= 2) {
+                return Integer.parseInt(parts[0]) * 100 + Integer.parseInt(parts[1]);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Invalid patch level format: " + patchString, e);
+        }
+        return 202404;
+    }
+
+    public static byte[] computeModuleHash() {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return digest.digest(new byte[0]);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to compute module hash", e);
+            return new byte[32];
+        }
+    }
+
+    private static byte[] generateRandomBytes(int length) {
+        byte[] bytes = new byte[length];
+        new SecureRandom().nextBytes(bytes);
+        return bytes;
+    }
+
+    /**
+     * Loads a persisted value from {@code file}, generating and persisting
+     * a fresh 32-byte random value on first run so it stays stable across
+     * daemon restarts and reboots instead of being re-randomized every time.
+     */
+    private static byte[] loadOrCreatePersisted(File file) {
+        byte[] existing = readPersisted(file);
+        if (existing != null) {
+            return existing;
+        }
+        byte[] fresh = generateRandomBytes(32);
+        writePersisted(file, fresh);
+        return fresh;
+    }
+
+    private static byte[] readPersisted(File file) {
+        if (!file.isFile()) {
+            return null;
+        }
+        try {
+            byte[] data = Files.readAllBytes(file.toPath());
+            if (data.length == 32) {
+                return data;
+            }
+            Log.w(TAG, "Persisted value at " + file + " has unexpected length "
+                    + data.length + ", ignoring");
+        } catch (IOException e) {
+            Log.w(TAG, "Failed to read persisted value from " + file, e);
+        }
+        return null;
+    }
+
+    private static void writePersisted(File file, byte[] data) {
+        try {
+            if (!CONFIG_DIR.isDirectory() && !CONFIG_DIR.mkdirs()) {
+                Log.w(TAG, "Failed to create " + CONFIG_DIR);
+                return;
+            }
+            File tmp = new File(CONFIG_DIR, file.getName() + ".tmp");
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                fos.write(data);
+            }
+            if (!tmp.renameTo(file)) {
+                Log.w(TAG, "Failed to rename " + tmp + " to " + file);
+            } else {
+                file.setReadable(true, true);
+                file.setWritable(true, true);
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "Failed to persist value to " + file, e);
+        }
+    }
+
+    private static byte[] hexStringToByteArray(String hex) {
+        int len = hex.length();
+        if ((len & 1) != 0) throw new IllegalArgumentException("Odd hexadecimal length");
+        byte[] data = new byte[len / 2];
+        for (int i = 0; i < len; i += 2) {
+            int hi = Character.digit(hex.charAt(i), 16);
+            int lo = Character.digit(hex.charAt(i + 1), 16);
+            if (hi < 0 || lo < 0) {
+                throw new IllegalArgumentException("Invalid hexadecimal character");
+            }
+            data[i / 2] = (byte) ((hi << 4) | lo);
+        }
+        return data;
+    }
+
+    public static String bytesToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : bytes) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
+    }
+}
