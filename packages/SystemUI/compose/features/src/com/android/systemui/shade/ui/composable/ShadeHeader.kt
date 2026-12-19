@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
@@ -213,7 +214,35 @@ fun ContentScope.CollapsedShadeHeader(
     modifier: Modifier = Modifier,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val horizontalPadding = ShadeHeader.Dimensions.MinHorizontalPadding
+    val statusBarPaddingTop = dimensionResource(R.dimen.status_bar_padding_top)
+    val statusBarPaddingStart = dimensionResource(R.dimen.status_bar_padding_start)
+    val statusBarPaddingEnd = dimensionResource(R.dimen.status_bar_padding_end)
+    val roundedCornerContentPadding = dimensionResource(R.dimen.rounded_corner_content_padding)
+    val isPrivacyDotEnabled = booleanResource(R.bool.config_enablePrivacyDot)
+    val minDotPadding =
+        if (isPrivacyDotEnabled) {
+            dimensionResource(R.dimen.ongoing_appops_dot_min_padding)
+        } else {
+            0.dp
+        }
+    val baseEndPadding = maxOf(roundedCornerContentPadding, minDotPadding)
+
+    val isCutoutAtStart =
+        (cutoutLocation == CutoutLocation.LEFT && !isRtl) ||
+            (cutoutLocation == CutoutLocation.RIGHT && isRtl)
+    val isCutoutAtEnd =
+        (cutoutLocation == CutoutLocation.RIGHT && !isRtl) ||
+            (cutoutLocation == CutoutLocation.LEFT && isRtl)
+
+    val startPadding = if (isCutoutAtStart) statusBarPaddingStart else horizontalPadding
+    val endPadding =
+        when {
+            isCutoutAtEnd -> statusBarPaddingEnd
+            baseEndPadding > 0.dp -> baseEndPadding + statusBarPaddingEnd
+            else -> horizontalPadding
+        }
 
     val useExpandedTextFormat by
         remember(cutoutLocation) {
@@ -235,7 +264,11 @@ fun ContentScope.CollapsedShadeHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 modifier =
-                    Modifier.padding(horizontal = horizontalPadding)
+                    Modifier.padding(
+                            start = startPadding,
+                            top = statusBarPaddingTop,
+                            end = horizontalPadding,
+                        )
                         .layoutId(ShadeHeader.LayoutId.StartContent),
             ) {
                 if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
@@ -273,7 +306,11 @@ fun ContentScope.CollapsedShadeHeader(
                 Box(
                     modifier =
                         Modifier.fillMaxSize()
-                            .padding(horizontal = horizontalPadding)
+                            .padding(
+                                start = horizontalPadding,
+                                top = statusBarPaddingTop,
+                                end = endPadding,
+                            )
                             .layoutId(ShadeHeader.LayoutId.EndContent)
                 ) {
                     PrivacyChip(
@@ -288,7 +325,11 @@ fun ContentScope.CollapsedShadeHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =
                         Modifier.element(ShadeHeader.Elements.CollapsedContentEnd)
-                            .padding(horizontal = horizontalPadding)
+                            .padding(
+                                start = horizontalPadding,
+                                top = statusBarPaddingTop,
+                                end = endPadding,
+                            )
                             .layoutId(ShadeHeader.LayoutId.EndContent),
                 ) {
                     if (isSplitShade) {
