@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.keyguard.ui.composable.elements.UnfoldTranslations
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.unfold.domain.interactor.UnfoldTransitionInteractor
@@ -25,7 +26,12 @@ import dagger.assisted.AssistedInject
 
 class LockscreenLowerRegionViewModel
 @AssistedInject
-constructor(unfoldTransitionInteractor: UnfoldTransitionInteractor) : HydratedActivatable() {
+constructor(
+    unfoldTransitionInteractor: UnfoldTransitionInteractor,
+    deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
+) : HydratedActivatable() {
+
+    val isUdfpsSupported: Boolean by deviceEntryUdfpsInteractor.isUdfpsSupported.hydratedStateOf()
 
     val unfoldTranslations: UnfoldTranslations =
         object : UnfoldTranslations {
