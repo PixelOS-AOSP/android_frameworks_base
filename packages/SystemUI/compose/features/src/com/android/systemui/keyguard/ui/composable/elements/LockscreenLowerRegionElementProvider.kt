@@ -76,20 +76,37 @@ constructor(
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             val viewModel = rememberViewModel("LockscreenLowerRegion") { viewModelFactory.create() }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(),
-            ) {
-                ShortcutElement(Shortcuts.Start, viewModel)
-
-                Box(
-                    Modifier.weight(1f)
-                        .wrapContentHeight(Alignment.CenterVertically, unbounded = true)
-                ) {
-                    LockscreenElement(IndicationArea)
+            Box(Modifier.fillMaxWidth()) {
+                // Device overlays tune this margin to keep the indication text clear of the UDFPS.
+                if (viewModel.isUdfpsSupported) {
+                    LockscreenElement(
+                        IndicationArea,
+                        Modifier.align(Alignment.BottomCenter)
+                            .padding(
+                                bottom =
+                                    dimensionResource(R.dimen.keyguard_indication_margin_bottom)
+                            )
+                            .wrapContentHeight(Alignment.Bottom, unbounded = true),
+                    )
                 }
 
-                ShortcutElement(Shortcuts.End, viewModel)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(),
+                ) {
+                    ShortcutElement(Shortcuts.Start, viewModel)
+
+                    Box(
+                        Modifier.weight(1f)
+                            .wrapContentHeight(Alignment.CenterVertically, unbounded = true)
+                    ) {
+                        if (!viewModel.isUdfpsSupported) {
+                            LockscreenElement(IndicationArea)
+                        }
+                    }
+
+                    ShortcutElement(Shortcuts.End, viewModel)
+                }
             }
         }
 
