@@ -1084,6 +1084,32 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     }
 
     @Test
+    fun bind_hidesLegacyDividerAndInitializesStaticProgressBar() {
+        val progressBar =
+            contentView.requireViewById<android.widget.ProgressBar>(R.id.wifi_searching_progress)
+        val divider = contentView.findViewById<View>(R.id.divider)
+
+        if (isInDialog) {
+            assertThat(divider).isNotNull()
+            assertThat(divider!!.visibility).isEqualTo(View.GONE)
+        }
+        assertThat(progressBar.visibility).isEqualTo(View.VISIBLE)
+        assertThat(progressBar.isIndeterminate).isFalse()
+        assertThat(progressBar.progress).isEqualTo(progressBar.max)
+        assertThat(progressBar.progressTintList).isNotNull()
+
+        internetDetailsContentManager.internetDetailsCallback.onWifiScan(true)
+        if (isInDialog) {
+            assertThat(divider!!.visibility).isEqualTo(View.GONE)
+        }
+
+        internetDetailsContentManager.internetDetailsCallback.onWifiScan(false)
+        if (isInDialog) {
+            assertThat(divider!!.visibility).isEqualTo(View.GONE)
+        }
+    }
+
+    @Test
     fun updateContent_shareWifiIntentNull_hideButton() {
         whenever(
                 internetDetailsContentController.getConfiguratorQrCodeGeneratorIntentOrNull(
