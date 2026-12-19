@@ -23,6 +23,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -46,6 +47,7 @@ import com.android.systemui.doze.AlwaysOnDisplayPolicy;
 import com.android.systemui.doze.DozeScreenState;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.flags.DisableSceneContainer;
+import com.android.systemui.flags.EnableSceneContainer;
 import com.android.systemui.keyguard.domain.interactor.DozeInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
@@ -179,6 +181,17 @@ public class DozeParametersTest extends SysuiTestCase {
         // that's what'll make it happy.
         mDozeParameters.setControlScreenOffAnimation(false);
         assertTrue(mPowerManagerDozeAfterScreenOff);
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void testSceneContainerEnabled_doesNotSetDozeAfterScreenOff() {
+        verify(mPowerManager, never()).setDozeAfterScreenOff(anyBoolean());
+
+        mDozeParameters.setControlScreenOffAnimation(false);
+        mDozeParameters.setControlScreenOffAnimation(true);
+
+        verify(mPowerManager, never()).setDozeAfterScreenOff(anyBoolean());
     }
 
     @Test
