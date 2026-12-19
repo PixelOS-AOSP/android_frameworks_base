@@ -263,7 +263,8 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
         if (!isUdfpsSupported) {
             upperRegionMaxHeight -= ambientIndicationPlaceable.measuredHeight
         } else {
-            lowerRegionMaxHeight -= ambientIndicationPlaceable.measuredHeight
+            // The lower region places the indication area above the UDFPS icon.
+            lowerRegionMaxHeight = constraints.maxHeight - statusBarPlaceable.measuredHeight
         }
 
         val upperRegionPlaceable =
