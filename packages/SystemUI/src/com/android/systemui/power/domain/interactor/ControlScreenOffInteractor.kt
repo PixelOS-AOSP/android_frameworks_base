@@ -29,6 +29,7 @@ import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.keyguard.domain.interactor.DozeInteractor
 import com.android.systemui.power.data.repository.PowerRepository
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.util.kotlin.BooleanFlowOperators
 import javax.inject.Inject
@@ -121,6 +122,9 @@ constructor(
             .distinctUntilChanged()
 
     override fun start() {
+        if (!SceneContainerFlag.isEnabled) {
+            return
+        }
         backgroundScope.launch {
             controlScreenOff.collect {
                 isControlScreenOff = it

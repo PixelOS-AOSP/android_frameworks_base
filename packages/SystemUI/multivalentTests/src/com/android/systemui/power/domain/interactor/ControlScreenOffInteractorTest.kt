@@ -23,15 +23,19 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.displayRepository
+import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +44,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ControlScreenOffInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos()
-    private val underTest = kosmos.controlScreenOffInteractor
+    private val underTest by lazy { kosmos.controlScreenOffInteractor }
 
     private val transitionState =
         MutableStateFlow<ObservableTransitionState>(
@@ -53,65 +57,111 @@ class ControlScreenOffInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun controlScreenOff_falseIfAodDisabledTrueIfEnabled() = kosmos.runTest {
-        val values by collectValues(underTest.controlScreenOff)
+    fun controlScreenOff_falseIfAodDisabledTrueIfEnabled() =
+        kosmos.runTest {
+            val values by collectValues(underTest.controlScreenOff)
 
-        displayRepository.setDefaultDisplayOff(false)
+            displayRepository.setDefaultDisplayOff(false)
 
-        ambientDisplayConfiguration.alwaysOnEnabled = false
-        fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 0)
-        runCurrent()
+            ambientDisplayConfiguration.alwaysOnEnabled = false
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 0)
+            runCurrent()
 
-        assertEquals(listOf(false), values)
+            assertEquals(listOf(false), values)
 
-        ambientDisplayConfiguration.alwaysOnEnabled = true
-        fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
-        runCurrent()
+            ambientDisplayConfiguration.alwaysOnEnabled = true
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
+            runCurrent()
 
-        assertEquals(listOf(false, true), values)
-    }
-
-    @Test
-    fun controlScreenOff_falseIfDisplayOff() = kosmos.runTest {
-        val values by collectValues(underTest.controlScreenOff)
-
-        displayRepository.setDefaultDisplayOff(false)
-        ambientDisplayConfiguration.alwaysOnEnabled = true
-        fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
-        runCurrent()
-
-        assertEquals(listOf(true), values)
-
-        displayRepository.setDefaultDisplayOff(true)
-        runCurrent()
-
-        assertEquals(listOf(true, false), values)
-    }
+            assertEquals(listOf(false, true), values)
+        }
 
     @Test
-    fun controlScreenOff_falseInInvalidScenes() = kosmos.runTest {
-        val values by collectValues(underTest.controlScreenOff)
+    fun controlScreenOff_falseIfDisplayOff() =
+        kosmos.runTest {
+            val values by collectValues(underTest.controlScreenOff)
 
-        displayRepository.setDefaultDisplayOff(false)
-        ambientDisplayConfiguration.alwaysOnEnabled = true
-        fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
-        runCurrent()
+            displayRepository.setDefaultDisplayOff(false)
+            ambientDisplayConfiguration.alwaysOnEnabled = true
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
+            runCurrent()
 
-        assertEquals(listOf(true), values)
+            assertEquals(listOf(true), values)
 
-        transitionState.value = ObservableTransitionState.Idle(Scenes.Shade)
-        runCurrent()
+            displayRepository.setDefaultDisplayOff(true)
+            runCurrent()
 
-        assertEquals(listOf(true, false), values)
+            assertEquals(listOf(true, false), values)
+        }
 
-        transitionState.value = ObservableTransitionState.Idle(Scenes.Occluded)
-        runCurrent()
+    @Test
+    fun controlScreenOff_falseInInvalidScenes() =
+        kosmos.runTest {
+            val values by collectValues(underTest.controlScreenOff)
 
-        assertEquals(listOf(true, false, true), values)
+            displayRepository.setDefaultDisplayOff(false)
+            ambientDisplayConfiguration.alwaysOnEnabled = true
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
+            runCurrent()
 
-        transitionState.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
-        runCurrent()
+            assertEquals(listOf(true), values)
 
-        assertEquals(listOf(true, false, true), values)
-    }
+            transitionState.value = ObservableTransitionState.Idle(Scenes.Shade)
+            runCurrent()
+
+            assertEquals(listOf(true, false), values)
+
+            transitionState.value = ObservableTransitionState.Idle(Scenes.Occluded)
+            runCurrent()
+
+            assertEquals(listOf(true, false, true), values)
+
+            transitionState.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+            runCurrent()
+
+            assertEquals(listOf(true, false, true), values)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun start_sceneContainerEnabled_updatesPowerRepository() =
+        kosmos.runTest {
+            // Trigger lazy fixture creation (which invokes start()) after SetFlagsRule runs.
+            assertEquals(false, underTest.isControlScreenOff)
+
+            displayRepository.setDefaultDisplayOff(false)
+            ambientDisplayConfiguration.alwaysOnEnabled = false
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 0)
+            runCurrent()
+
+            assertEquals(false, underTest.isControlScreenOff)
+            assertEquals(false, fakePowerRepository.controlScreenOff)
+
+            ambientDisplayConfiguration.alwaysOnEnabled = true
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
+            runCurrent()
+
+            assertEquals(true, underTest.isControlScreenOff)
+            assertEquals(true, fakePowerRepository.controlScreenOff)
+        }
+
+    @Test
+    @DisableSceneContainer
+    fun start_sceneContainerDisabled_doesNotUpdatePowerRepository() =
+        kosmos.runTest {
+            // Trigger lazy fixture creation (which invokes start()) after SetFlagsRule runs.
+            assertEquals(false, underTest.isControlScreenOff)
+
+            displayRepository.setDefaultDisplayOff(false)
+            ambientDisplayConfiguration.alwaysOnEnabled = false
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 0)
+            runCurrent()
+
+            ambientDisplayConfiguration.alwaysOnEnabled = true
+            fakeSettings.putInt(Settings.Secure.DOZE_ALWAYS_ON, 1)
+            runCurrent()
+
+            assertNull(fakePowerRepository.controlScreenOff)
+            assertEquals(false, underTest.isControlScreenOff)
+        }
 }
