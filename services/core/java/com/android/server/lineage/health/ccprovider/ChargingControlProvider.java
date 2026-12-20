@@ -33,11 +33,12 @@ public abstract class ChargingControlProvider {
         return onBatteryChanged(batteryPct, targetPct);
     }
 
-    public final boolean update(float batteryPct, long startTime, long targetTime, int configMode) {
+    public final boolean update(float batteryPct, long startTime, long targetTime, int configMode,
+            int limitPct) {
         if (!isEnabled) {
             return false;
         }
-        return onBatteryChanged(batteryPct, startTime, targetTime, configMode);
+        return onBatteryChanged(batteryPct, startTime, targetTime, configMode, limitPct);
     }
 
     public final void reset() {
@@ -100,10 +101,12 @@ public abstract class ChargingControlProvider {
      * @param configMode The current charging control mode, either
      *                   {@link com.android.internal.lineage.health.HealthInterface#MODE_AUTO} or
      *                   {@link com.android.internal.lineage.health.HealthInterface#MODE_MANUAL}
+     * @param limitPct   The user-configured charging limit, where charging waits before it
+     *                   continues towards the target time
      * @return Whether a notification should be posted
      */
     protected boolean onBatteryChanged(float batteryPct, long startTime, long targetTime,
-            int configMode) {
+            int configMode, int limitPct) {
         throw new RuntimeException("Unsupported operation");
     }
 
