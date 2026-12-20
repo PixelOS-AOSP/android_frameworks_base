@@ -27,7 +27,7 @@ public class Deadline extends ChargingControlProvider {
 
     @Override
     protected boolean onBatteryChanged(float batteryPct, long startTime, long targetTime,
-            int configMode) {
+            int configMode, int limitPct) {
         if (targetTime == mSavedTargetTime) {
             return true;
         }

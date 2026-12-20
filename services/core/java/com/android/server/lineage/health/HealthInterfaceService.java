@@ -145,6 +145,11 @@ public class HealthInterfaceService extends SystemService {
         }
 
         @Override
+        public boolean isChargingControlScheduleLimitSupported() {
+            return mCCC.isScheduleLimitSupported();
+        }
+
+        @Override
         public boolean isFastChargeSupported() {
             return mFCC.isSupported();
         }

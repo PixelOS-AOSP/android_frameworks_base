@@ -276,6 +276,12 @@ public class ChargingControlController extends LineageHealthFeature {
         handleSettingChange();
     }
 
+    // Only the toggle provider decides where scheduled charging waits. A deadline HAL picks its
+    // own level.
+    public boolean isScheduleLimitSupported() {
+        return isSupported() && getProviderForMode(MODE_MANUAL) == mToggle;
+    }
+
     public boolean isChargingModeSupported(int mode) {
         try {
             return isSupported() && (mChargingControl.getSupportedMode() & mode) != 0;
@@ -422,7 +428,7 @@ public class ChargingControlController extends LineageHealthFeature {
             ChargeTime chargeTime = getChargeTime();
             if (chargeTime != null) {
                 if (mCurrentProvider.update(mBatteryPct, chargeTime.getStartTime(),
-                        chargeTime.getTargetTime(), mode)) {
+                        chargeTime.getTargetTime(), mode, limit)) {
                     mChargingNotification.post(chargeTime.getTargetTime(),
                             mBatteryPct == 100);
                 } else {
