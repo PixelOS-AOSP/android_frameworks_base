@@ -46,12 +46,12 @@ public class Toggle extends ChargingControlProvider {
         STAGE_NONE,
 
         /**
-         * The battery level is less than 80%
+         * The battery level is below the charging limit
          */
         STAGE_INITIAL,
 
         /**
-         * The battery level reached 80% and is now waiting
+         * The battery level reached the charging limit and is now waiting
          */
         STAGE_WAITING,
 
@@ -60,9 +60,6 @@ public class Toggle extends ChargingControlProvider {
          */
         STAGE_CONTINUE,
     }
-
-    // Only when the battery level is above this limit will the charging control be activated.
-    private final static int CHARGE_CTRL_MIN_LEVEL = 80;
 
     public Toggle(IChargingControl chargingControl,
             Context context) {
@@ -117,7 +114,8 @@ public class Toggle extends ChargingControlProvider {
         return false;
     }
 
-    private chgCtrlStage getNextStage(float batteryPct, long startTime, long targetTime) {
+    private chgCtrlStage getNextStage(float batteryPct, long startTime, long targetTime,
+            int limitPct) {
         final long currentTime = System.currentTimeMillis();
         chgCtrlStage stage = mStage;
 
@@ -149,15 +147,15 @@ public class Toggle extends ChargingControlProvider {
 
         switch (stage) {
             case STAGE_NONE, STAGE_INITIAL -> {
-                if (!plugged || batteryPct < CHARGE_CTRL_MIN_LEVEL || remaining == -1) {
-                    // NONE/INITIAL -> INITIAL: If battery level < 80%
+                if (!plugged || batteryPct < limitPct || remaining == -1) {
+                    // NONE/INITIAL -> INITIAL: If battery level < limit
                     return chgCtrlStage.STAGE_INITIAL;
                 } else if (deltaTime > remaining) {
-                    // NONE/INITIAL -> WAITING: battery level >= 80% && Have enough time waiting
+                    // NONE/INITIAL -> WAITING: battery level >= limit && Have enough time waiting
                     mEstimatedFullTime = remaining;
                     return chgCtrlStage.STAGE_WAITING;
                 } else {
-                    // NONE/INITIAL -> CONTINUE: battery level >= 80% && Not enough time waiting
+                    // NONE/INITIAL -> CONTINUE: battery level >= limit && Not enough time waiting
                     return chgCtrlStage.STAGE_CONTINUE;
                 }
             }
@@ -182,7 +180,7 @@ public class Toggle extends ChargingControlProvider {
 
     @Override
     protected boolean onBatteryChanged(float batteryPct, long startTime, long targetTime,
-            int configMode) {
+            int configMode, int limitPct) {
         if (configMode != MODE_AUTO && configMode != MODE_MANUAL) {
             Log.e(TAG,
                     "Possible bug: onBatteryChanged called with unsupported mode: " + configMode);
@@ -190,7 +188,7 @@ public class Toggle extends ChargingControlProvider {
         }
 
         chgCtrlStage prevStage = mStage;
-        mStage = getNextStage(batteryPct, startTime, targetTime);
+        mStage = getNextStage(batteryPct, startTime, targetTime, limitPct);
         Log.i(TAG, "State change: " + prevStage + " -> " + mStage);
 
         return onStage(mStage);

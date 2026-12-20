@@ -273,6 +273,19 @@ public class HealthInterface {
     }
 
     /**
+     * Returns whether the charging schedules wait at the charging limit
+     *
+     * @return true if the charging limit applies to the charging schedules
+     */
+    public boolean isScheduleLimitSupported() {
+        try {
+            return checkService() && sService.isChargingControlScheduleLimitSupported();
+        } catch (RemoteException e) {
+            return false;
+        }
+    }
+
+    /**
      * Returns whether fast charge is supported
      *
      * @return true if fast charge is supported
