@@ -133,6 +133,7 @@ public class SecureSettings {
         Settings.Secure.QS_TILES,
         Settings.Secure.QS_AUTO_ADDED_TILES,
         Settings.Secure.QS_TILES_DISALLOW_LOCKED,
+        Settings.Secure.POWER_MENU_REQUIRE_UNLOCK,
         Settings.Secure.CONTROLS_ENABLED,
         Settings.Secure.POWER_MENU_LOCKED_SHOW_CONTENT,
         Settings.Secure.DOZE_ENABLED,
