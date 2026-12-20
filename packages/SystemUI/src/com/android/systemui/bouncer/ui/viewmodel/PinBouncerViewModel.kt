@@ -44,6 +44,8 @@ import com.android.systemui.shared.settings.data.repository.SystemSettingsReposi
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import java.security.SecureRandom
+import kotlin.random.asKotlinRandom
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -103,6 +106,8 @@ constructor(
     /** The digits of the PIN pad in layout order: the 3x3 grid first, then the bottom row. */
     var digitOrder: List<Int> by mutableStateOf(DEFAULT_DIGIT_ORDER)
         private set
+
+    private val digitOrderRandom = SecureRandom().asKotlinRandom()
 
     /** The length of the currently inputted PIN so far. */
     val enteredPinLength: Int by pinInput.map { it.getPin().size }.hydratedStateOf(initialValue = 0)
@@ -226,13 +231,16 @@ constructor(
                 launch {
                     systemSettingsRepository
                         .boolSetting(Settings.System.LOCKSCREEN_PIN_SCRAMBLE_LAYOUT)
-                        .collect { isScrambled ->
-                            digitOrder =
-                                if (isScrambled) {
-                                    DEFAULT_DIGIT_ORDER.shuffled()
-                                } else {
-                                    DEFAULT_DIGIT_ORDER
-                                }
+                        .collectLatest { isScrambled ->
+                            if (!isScrambled) {
+                                digitOrder = DEFAULT_DIGIT_ORDER
+                                return@collectLatest
+                            }
+                            // This view model is activated each time the bouncer is shown.
+                            digitOrder = DEFAULT_DIGIT_ORDER.shuffled(digitOrderRandom)
+                            interactor.onIncorrectBouncerInput.collect {
+                                digitOrder = DEFAULT_DIGIT_ORDER.shuffled(digitOrderRandom)
+                            }
                         }
                 }
             }
