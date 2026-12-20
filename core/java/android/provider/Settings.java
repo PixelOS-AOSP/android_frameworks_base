@@ -12804,6 +12804,15 @@ public final class Settings {
         public static final String QS_TILES_DISALLOW_LOCKED = "sysui_qs_tiles_disallow_locked";
 
         /**
+         * Whether powering off or restarting from the power menu requires unlocking the device.
+         *
+         * If true (1), these actions run only after the secure keyguard is dismissed, if false (0)
+         * or non-existent, they run immediately.
+         */
+        @Hide
+        public static final String POWER_MENU_REQUIRE_UNLOCK = "power_menu_require_unlock";
+
+        /**
          * Whether this user has enabled Quick controls.
          *
          * 0 indicates disabled and 1 indicates enabled. A non existent value should be treated as
