@@ -37,6 +37,7 @@ interface IHealthInterface {
 
     boolean resetChargingControl();
     boolean allowFineGrainedSettings();
+    boolean isChargingControlScheduleLimitSupported();
 
     boolean isFastChargeSupported();
     int[] getSupportedFastChargeModes();
