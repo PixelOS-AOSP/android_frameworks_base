@@ -17,17 +17,25 @@ package com.android.systemui.globalactions;
 import android.content.Context;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.provider.Settings;
 
 import com.android.internal.statusbar.IStatusBarService;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.GlobalActions;
 import com.android.systemui.plugins.GlobalActions.GlobalActionsManager;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.statusbar.CommandQueue.Callbacks;
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager;
 import com.android.systemui.statusbar.policy.ExtensionController;
 import com.android.systemui.statusbar.policy.ExtensionController.Extension;
+import com.android.systemui.statusbar.policy.KeyguardStateController;
+import com.android.systemui.util.settings.SecureSettings;
+
+import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -45,16 +53,31 @@ public class GlobalActionsComponent implements CoreStartable, Callbacks, GlobalA
     private Extension<GlobalActions> mExtension;
     private IStatusBarService mBarService;
     private StatusBarKeyguardViewManager mStatusBarKeyguardViewManager;
+    private final KeyguardStateController mKeyguardStateController;
+    private final ActivityStarter mActivityStarter;
+    private final SecureSettings mSecureSettings;
+    private final UserTracker mUserTracker;
+    private final Executor mMainExecutor;
 
     @Inject
     public GlobalActionsComponent(CommandQueue commandQueue,
             ExtensionController extensionController,
             Provider<GlobalActions> globalActionsProvider,
-            StatusBarKeyguardViewManager statusBarKeyguardViewManager) {
+            StatusBarKeyguardViewManager statusBarKeyguardViewManager,
+            KeyguardStateController keyguardStateController,
+            ActivityStarter activityStarter,
+            SecureSettings secureSettings,
+            UserTracker userTracker,
+            @Main Executor mainExecutor) {
         mCommandQueue = commandQueue;
         mExtensionController = extensionController;
         mGlobalActionsProvider = globalActionsProvider;
         mStatusBarKeyguardViewManager = statusBarKeyguardViewManager;
+        mKeyguardStateController = keyguardStateController;
+        mActivityStarter = activityStarter;
+        mSecureSettings = secureSettings;
+        mUserTracker = userTracker;
+        mMainExecutor = mainExecutor;
     }
 
     @Override
@@ -112,17 +135,40 @@ public class GlobalActionsComponent implements CoreStartable, Callbacks, GlobalA
 
     @Override
     public void shutdown() {
-        try {
-            mBarService.shutdown();
-        } catch (RemoteException e) {
-        }
+        runRequiringUnlock(() -> {
+            try {
+                mBarService.shutdown();
+            } catch (RemoteException e) {
+            }
+        });
     }
 
     @Override
     public void reboot(boolean safeMode, String reason) {
-        try {
-            mBarService.reboot(safeMode, reason);
-        } catch (RemoteException e) {
+        runRequiringUnlock(() -> {
+            try {
+                mBarService.reboot(safeMode, reason);
+            } catch (RemoteException e) {
+            }
+        });
+    }
+
+    /**
+     * Runs {@code action} once the secure keyguard is dismissed if the user requires unlocking to
+     * power off or restart, otherwise runs it immediately.
+     */
+    private void runRequiringUnlock(Runnable action) {
+        boolean requireUnlock = mSecureSettings.getIntForUser(
+                Settings.Secure.POWER_MENU_REQUIRE_UNLOCK, 0, mUserTracker.getUserId()) != 0;
+        if (!requireUnlock || !mKeyguardStateController.isShowing()
+                || !mKeyguardStateController.isMethodSecure()) {
+            action.run();
+            return;
         }
+        // Callers may be on a background thread, but the bouncer has to be shown from main.
+        mMainExecutor.execute(() -> mActivityStarter.dismissKeyguardThenExecute(() -> {
+            action.run();
+            return false;
+        }, /* cancel= */ null, /* afterKeyguardGone= */ true));
     }
 }
