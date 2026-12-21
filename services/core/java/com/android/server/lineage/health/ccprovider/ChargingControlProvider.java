@@ -79,6 +79,14 @@ public abstract class ChargingControlProvider {
     }
 
     /**
+     * Return whether the provider is currently holding back charging. The device may be reported
+     * as unplugged in this state.
+     */
+    public boolean isChargingPaused() {
+        return false;
+    }
+
+    /**
      * Called when the mode is {@link com.android.internal.lineage.health.HealthInterface#MODE_LIMIT} and
      * the {@link android.content.Intent#ACTION_BATTERY_CHANGED} is received.
      *
