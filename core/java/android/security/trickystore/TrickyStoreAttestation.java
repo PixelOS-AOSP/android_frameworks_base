@@ -17,6 +17,10 @@
 package android.security.trickystore;
 
 import android.annotation.Hide;
+import android.app.ActivityThread;
+import android.app.Application;
+import android.content.ContentResolver;
+import android.provider.Settings;
 
 @Hide
 public final class TrickyStoreAttestation {
@@ -57,5 +61,20 @@ public final class TrickyStoreAttestation {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** This process's own user. False when the app or the setting cannot be read. */
+    @Hide
+    public static boolean isEnabledForCurrentProcess() {
+        Application app = ActivityThread.currentApplication();
+        if (app == null) {
+            return false;
+        }
+        ContentResolver resolver = app.getContentResolver();
+        if (resolver == null) {
+            return false;
+        }
+        return isEnabled(id -> Settings.System.getStringForUser(
+                resolver, ENABLED_SETTING, id), resolver.getUserId());
     }
 }

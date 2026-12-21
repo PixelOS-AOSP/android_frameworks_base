@@ -92,6 +92,7 @@ import java.util.NoSuchElementException;
 import javax.crypto.SecretKey;
 
 import android.security.pif.PlayIntegritySpoofService;
+import android.security.trickystore.TrickyStoreAttestation;
 import android.security.trickystore.TrickyStoreService;
 import android.security.trickystore.CertificateHacker;
 
@@ -294,7 +295,7 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
         if (sInHack.get()) {
             return chain;
         }
-        if (!TrickyStoreService.isAttestationEnabledForCurrentProcess()) {
+        if (!TrickyStoreAttestation.isEnabledForCurrentProcess()) {
             return chain;
         }
         sInHack.set(Boolean.TRUE);
