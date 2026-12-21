@@ -520,34 +520,45 @@ public final class PlayIntegritySpoofService {
             if (mDebug) Log.d(TAG, "Couldn't clear PackageInfoCache: " + e);
         }
 
-        try {
-            Field creatorsField = findField(Parcel.class, "mCreators");
-            creatorsField.setAccessible(true);
-            try {
-                Map<?, ?> mCreators = (Map<?, ?>) creatorsField.get(null);
-                if (mCreators != null) mCreators.clear();
-            } finally {
-                creatorsField.setAccessible(false);
-            }
-        } catch (Exception e) {
-            if (mDebug) Log.d(TAG, "Couldn't clear Parcel mCreators: " + e);
-        }
-
-        try {
-            Field creatorsField = findField(Parcel.class, "sPairedCreators");
-            creatorsField.setAccessible(true);
-            try {
-                Map<?, ?> sPairedCreators = (Map<?, ?>) creatorsField.get(null);
-                if (sPairedCreators != null) sPairedCreators.clear();
-            } finally {
-                creatorsField.setAccessible(false);
-            }
-        } catch (Exception e) {
-            if (mDebug) Log.d(TAG, "Couldn't clear Parcel sPairedCreators: " + e);
-        }
+        dropCachedPackageInfoCreator();
 
         mSignatureSpoofed = true;
         Log.i(TAG, "Signature spoofing enabled via Parcelable.Creator");
+    }
+
+    /**
+     * Drops the cached PackageInfo creator under Parcel's own lock. Clearing the outer
+     * maps unlocked races with Parcel caching a creator and NPEs in the other thread.
+     */
+    private void dropCachedPackageInfoCreator() {
+        final String name = PackageInfo.class.getName();
+        Map<?, ?> paired = null;
+        Map<?, ?> legacy = null;
+        try {
+            Field field = findField(Parcel.class, "sPairedCreators");
+            field.setAccessible(true);
+            paired = (Map<?, ?>) field.get(null);
+        } catch (Exception e) {
+            if (mDebug) Log.d(TAG, "Couldn't get Parcel sPairedCreators: " + e);
+        }
+        try {
+            Field field = findField(Parcel.class, "mCreators");
+            field.setAccessible(true);
+            legacy = (Map<?, ?>) field.get(null);
+        } catch (Exception e) {
+            if (mDebug) Log.d(TAG, "Couldn't get Parcel mCreators: " + e);
+        }
+        if (paired == null) return;
+        synchronized (paired) {
+            for (Object perLoader : paired.values()) {
+                if (perLoader instanceof Map) ((Map<?, ?>) perLoader).remove(name);
+            }
+            if (legacy != null) {
+                for (Object perLoader : legacy.values()) {
+                    if (perLoader instanceof Map) ((Map<?, ?>) perLoader).remove(name);
+                }
+            }
+        }
     }
 
     private Field findField(Class<?> clazz, String fieldName) throws NoSuchFieldException {
