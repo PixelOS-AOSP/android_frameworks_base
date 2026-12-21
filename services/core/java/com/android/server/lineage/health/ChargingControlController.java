@@ -239,13 +239,9 @@ public class ChargingControlController extends LineageHealthFeature {
         if (battStatus == BatteryManager.BATTERY_STATUS_FULL) {
             mIsControlCancelledOnce = false;
         }
-        if (mCurrentProvider.requiresBatteryLevelMonitoring()) {
-            mIsPowerConnected = true;
-        } else {
-            mIsPowerConnected =
-                    battPlugged != 0 || (battStatus != BatteryManager.BATTERY_STATUS_DISCHARGING &&
-                            battStatus != BatteryManager.BATTERY_STATUS_UNKNOWN);
-        }
+        mIsPowerConnected =
+                battPlugged != 0 || (battStatus != BatteryManager.BATTERY_STATUS_DISCHARGING &&
+                        battStatus != BatteryManager.BATTERY_STATUS_UNKNOWN);
         int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
         if (level == -1 || scale == -1) {
@@ -408,8 +404,13 @@ public class ChargingControlController extends LineageHealthFeature {
         return new ChargeTime(startTime, targetTime);
     }
 
+    private boolean shouldShowNotification(boolean wasChargingPaused) {
+        return mIsPowerConnected || wasChargingPaused || mCurrentProvider.isChargingPaused();
+    }
+
     protected void updateChargeControl() {
-        if (!isEnabled() || mIsControlCancelledOnce || !mIsPowerConnected) {
+        if (!isEnabled() || mIsControlCancelledOnce || (!mIsPowerConnected
+                && !mCurrentProvider.requiresBatteryLevelMonitoring())) {
             mCurrentProvider.disable();
             mChargingNotification.cancel();
             return;
@@ -420,15 +421,22 @@ public class ChargingControlController extends LineageHealthFeature {
 
         mCurrentProvider.enable();
 
+        // When charging resumes, the plugged state is only updated with the next battery change
+        final boolean wasChargingPaused = mCurrentProvider.isChargingPaused();
+
         if (mode == MODE_LIMIT) {
-            if (mCurrentProvider.update(mBatteryPct, limit)) {
+            if (mCurrentProvider.update(mBatteryPct, limit)
+                    && shouldShowNotification(wasChargingPaused)) {
                 mChargingNotification.post(limit, mBatteryPct >= limit);
+            } else {
+                mChargingNotification.cancel();
             }
         } else {
             ChargeTime chargeTime = getChargeTime();
             if (chargeTime != null) {
                 if (mCurrentProvider.update(mBatteryPct, chargeTime.getStartTime(),
-                        chargeTime.getTargetTime(), mode, limit)) {
+                        chargeTime.getTargetTime(), mode, limit)
+                        && shouldShowNotification(wasChargingPaused)) {
                     mChargingNotification.post(chargeTime.getTargetTime(),
                             mBatteryPct == 100);
                 } else {
