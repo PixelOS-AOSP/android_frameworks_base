@@ -47,6 +47,7 @@ import android.security.keystore.KeyProperties;
 import android.security.keystore.SecureKeyImportUnavailableException;
 import android.security.keystore.StrongBoxUnavailableException;
 import android.security.trickystore.CertificateGenerator;
+import android.security.trickystore.TrickyStoreAttestation;
 import android.security.trickystore.TrickyStoreService;
 import android.system.keystore2.Authorization;
 import android.system.keystore2.Domain;
@@ -839,7 +840,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                     && !isCurve25519(mEcCurveName)
                     && !"TrickyStoreTeeCheck".equals(mEntryAlias)
                     && !"trickystore_attestation_key".equals(mEntryAlias);
-            if (eligible && TrickyStoreService.isAttestationEnabledForCurrentProcess()) {
+            if (eligible && TrickyStoreAttestation.isEnabledForCurrentProcess()) {
                 try {
                     if (ActivityThread.getPackageManager() != null) {
                         packages = ActivityThread.getPackageManager()
