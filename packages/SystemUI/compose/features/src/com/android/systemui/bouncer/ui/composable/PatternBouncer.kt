@@ -127,7 +127,8 @@ fun PatternBouncer(
         }
 
     var entryAnimationCompleted by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    // Dots start out transparent, so a new set of dots needs its own entry animation.
+    LaunchedEffect(dots) {
         showEntryAnimation(dotAppearFadeInAnimatables, dotAppearMoveUpAnimatables)
         entryAnimationCompleted = true
     }
@@ -240,6 +241,7 @@ fun PatternBouncer(
                 }
                 .thenIf(viewModel.isInputEnabled()) {
                     Modifier.pointerInput(
+                        dots,
                         gridCoordinates,
                         scale,
                         isAnimationEnabled,
