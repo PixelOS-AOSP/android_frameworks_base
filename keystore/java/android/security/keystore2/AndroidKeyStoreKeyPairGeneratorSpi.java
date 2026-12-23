@@ -948,6 +948,10 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                 if (!params.padding.contains(p)) params.padding.add(p);
             }
         }
+        // Only the user-auth tags are taken from these; the rest is read from the spec.
+        for (KeyParameter p : constructKeyGenerationArguments()) {
+            params.addUserAuthParameter(p);
+        }
         params.packages = packages;
 
         // KeyMint 3+ reports the MGF1 digests, not the primary digests, under
