@@ -180,6 +180,10 @@ class FakeAuthenticationRepository(
         return (credentialOverride ?: DEFAULT_PIN).size
     }
 
+    fun setPatternSize(size: Byte) {
+        _patternSize.value = size
+    }
+
     fun setAutoConfirmFeatureEnabled(isEnabled: Boolean) {
         _isAutoConfirmFeatureEnabled.value = isEnabled
     }

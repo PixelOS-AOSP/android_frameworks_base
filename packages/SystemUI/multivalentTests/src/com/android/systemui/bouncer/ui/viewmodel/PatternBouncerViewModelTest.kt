@@ -86,6 +86,29 @@ class PatternBouncerViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun patternSize_loadedAfterCreation_resizesGrid() =
+        kosmos.runTest {
+            lockDeviceAndOpenPatternBouncer()
+            assertThat(underTest.dots).hasSize(9)
+
+            fakeAuthenticationRepository.setPatternSize(6)
+            runCurrent()
+
+            assertThat(underTest.columnCount).isEqualTo(6)
+            assertThat(underTest.rowCount).isEqualTo(6)
+            assertThat(underTest.dots).hasSize(36)
+
+            // The last dot only exists on a 6x6 grid.
+            underTest.onDragStart(Offset(0f, 0f))
+            underTest.onDrag(
+                xPx = dotSize * 5 + 15f,
+                yPx = dotSize * 5 + 15f,
+                containerSizePx = dotSize * 6,
+            )
+            assertThat(underTest.selectedDots).containsExactly(PatternDotViewModel(5, 5))
+        }
+
+    @Test
     fun onDragStart() =
         kosmos.runTest {
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
