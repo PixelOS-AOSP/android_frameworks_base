@@ -18,6 +18,7 @@ package com.android.systemui.bouncer.ui.viewmodel
 
 import android.content.Context
 import android.util.TypedValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -55,13 +56,16 @@ constructor(
         bouncerHapticPlayer = bouncerHapticPlayer,
     ) {
 
+    // The repository only loads the user's pattern size once this flow has a subscriber.
+    private val patternSize: Byte by interactor.patternSize.hydratedStateOf()
+
     /** The number of columns in the dot grid. */
     val columnCount: Byte
-        get() = interactor.patternSize.value
+        get() = patternSize
 
     /** The number of rows in the dot grid. */
     val rowCount: Byte
-        get() = interactor.patternSize.value
+        get() = patternSize
 
     private var selectedDotSet: MutableSet<PatternDotViewModel> = SnapshotStateSet()
     /** The dots that were selected by the user, in the order of selection. */
@@ -81,8 +85,7 @@ constructor(
         private set
 
     /** All dots on the grid. */
-    var dots: List<PatternDotViewModel> by mutableStateOf(defaultDots())
-        private set
+    val dots: List<PatternDotViewModel> by derivedStateOf { defaultDots() }
 
     /** Whether the pattern itself should be rendered visibly. */
     val isPatternVisible: Boolean by interactor.isPatternVisible.hydratedStateOf()
@@ -205,7 +208,6 @@ constructor(
     }
 
     override fun clearInput() {
-        dots = defaultDots()
         currentDot = null
         selectedDotSet = linkedSetOf()
         readyToTryAuthenticate = false

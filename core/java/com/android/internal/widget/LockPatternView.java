@@ -245,6 +245,10 @@ public class LockPatternView extends View {
 
         public static Cell of(int row, int column, byte size) {
             checkRange(row, column, size);
+            // The Compose bouncer never creates a LockPatternView, which would resize the table.
+            if (size > sCells.length) {
+                updateSize(size);
+            }
             return sCells[row][column];
         }
 
