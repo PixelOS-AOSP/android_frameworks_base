@@ -6,6 +6,8 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.hardware.security.keymint.KeyParameter;
+import android.hardware.security.keymint.Tag;
 import android.os.Process;
 import android.util.Log;
 
@@ -87,6 +89,33 @@ public final class CertificateGenerator {
         public byte[] product;
         public byte[] manufacturer;
         public byte[] model;
+        private final java.util.TreeMap<Integer, ASN1Encodable> mUserAuthFields =
+                new java.util.TreeMap<>();
+
+        /** Records hardware-enforced user-auth authorizations; other tags are ignored. */
+        public void addUserAuthParameter(KeyParameter p) {
+            switch (p.tag) {
+                case Tag.NO_AUTH_REQUIRED:
+                    mUserAuthFields.put(503, DERNull.INSTANCE);
+                    break;
+                case Tag.USER_AUTH_TYPE:
+                    mUserAuthFields.put(504, new ASN1Integer(Integer.toUnsignedLong(
+                            p.value.getHardwareAuthenticatorType())));
+                    break;
+                case Tag.AUTH_TIMEOUT:
+                    mUserAuthFields.put(505, new ASN1Integer(
+                            Integer.toUnsignedLong(p.value.getInteger())));
+                    break;
+                case Tag.TRUSTED_USER_PRESENCE_REQUIRED:
+                    mUserAuthFields.put(507, DERNull.INSTANCE);
+                    break;
+                case Tag.TRUSTED_CONFIRMATION_REQUIRED:
+                    mUserAuthFields.put(508, DERNull.INSTANCE);
+                    break;
+                default:
+                    break;
+            }
+        }
 
         public String getEcCurveName() {
             if (ecCurveName != null) return ecCurveName;
@@ -281,7 +310,7 @@ public final class CertificateGenerator {
                     tee.put(203, toIntegerSet(params.rsaOaepMgfDigest));
                 }
             }
-            tee.put(503, DERNull.INSTANCE);
+            tee.putAll(params.mUserAuthFields);
             tee.put(702, new ASN1Integer(0));
             tee.put(704, rootOfTrust);
             tee.put(705, new ASN1Integer(AttestationUtils.getOsVersion()));
