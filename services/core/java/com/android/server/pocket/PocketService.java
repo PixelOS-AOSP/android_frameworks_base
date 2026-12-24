@@ -17,7 +17,11 @@ package com.android.server.pocket;
 
 import android.annotation.Hide;
 import android.Manifest;
+import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.hardware.Sensor;
@@ -125,6 +129,12 @@ public class PocketService extends SystemService {
      * Light sensor maximum value registered in pocket with up to semi-transparent fabric.
      */
     private static final float POCKET_LIGHT_MAX_THRESHOLD = 3.0f;
+
+    /**
+     * How long the device has to stay in pocket while interactive before we report it, so a
+     * hand passing over the sensor on the lock screen doesn't trigger pocket lock.
+     */
+    private static final long INTERACTIVE_POCKET_DELAY = 1000;
 
     private final RemoteCallbackList<IPocketCallback> mCallbacks = new RemoteCallbackList<>();
 
@@ -400,6 +410,15 @@ public class PocketService extends SystemService {
         public void onAccuracyChanged(Sensor sensor, int i) { }
     };
 
+    private final BroadcastReceiver mUserPresentReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (mInteractive) {
+                stopListening();
+            }
+        }
+    };
+
     private boolean isDeviceInPocket() {
         if (mVendorSensorState != VENDOR_SENSOR_UNKNOWN) {
             return mVendorSensorState == VENDOR_SENSOR_IN_POCKET;
@@ -424,9 +443,10 @@ public class PocketService extends SystemService {
             return;
         }
         if (!mEnabled || mInteractive) {
-            if (mEnabled && isDeviceInPocket()) {
+            if (mEnabled && (isDeviceInPocket() || isKeyguardLocked())) {
                 // if device is judged to be in pocket while switching
                 // to interactive state, we need to keep monitoring.
+                // same on the lock screen, until the user unlocks.
                 return;
             }
             stopListening();
@@ -442,6 +462,10 @@ public class PocketService extends SystemService {
         unregisterSensorListeners();
         // the sensor states were just reset, don't leave callbacks with an old one.
         handleDispatchCallbacks();
+    }
+
+    private boolean isKeyguardLocked() {
+        return mContext.getSystemService(KeyguardManager.class).isKeyguardLocked();
     }
 
     private void registerSensorListeners() {
@@ -568,6 +592,8 @@ public class PocketService extends SystemService {
             Log.d(TAG, "onBootPhase(): PHASE_SYSTEM_SERVICES_READY");
             Log.d(TAG, "onBootPhase(): VENDOR_SENSOR: " +  mVendorPocketSensor);
         }
+        mContext.registerReceiverForAllUsers(mUserPresentReceiver,
+                new IntentFilter(Intent.ACTION_USER_PRESENT), null, mHandler);
         mObserver.register();
         mObserver.onChange(true);
     }
@@ -739,7 +765,9 @@ public class PocketService extends SystemService {
     }
 
     private void handleUnregisterTimeout() {
-        stopListening();
+        if (!isKeyguardLocked()) {
+            stopListening();
+        }
     }
 
     private static Sensor getSensor(SensorManager sm, String type) {
@@ -761,7 +789,8 @@ public class PocketService extends SystemService {
             }
         }
         mHandler.removeMessages(PocketHandler.MSG_DISPATCH_CALLBACKS);
-        mHandler.sendEmptyMessage(PocketHandler.MSG_DISPATCH_CALLBACKS);
+        mHandler.sendEmptyMessageDelayed(PocketHandler.MSG_DISPATCH_CALLBACKS,
+                mInteractive && isDeviceInPocket ? INTERACTIVE_POCKET_DELAY : 0);
     }
 
     private void dumpInternal(PrintWriter pw) {
