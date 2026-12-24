@@ -217,6 +217,13 @@ public class PocketManager {
             if (DEBUG) Log.v(TAG, "Clearing pocket timer");
             mHandler.removeCallbacks(mPocketLockTimeout);
             mPocketViewTimerActive = false;
+        } else if (mPowerManager.isInteractive()) {
+            // Pocket lock came up on an already awake lock screen.
+            synchronized (mPocketLockTimeout) {
+                mHandler.removeCallbacks(mPocketLockTimeout);
+                mHandler.postDelayed(mPocketLockTimeout, 3 * DateUtils.SECOND_IN_MILLIS);
+                mPocketViewTimerActive = true;
+            }
         }
         if (mService != null) try {
             mService.setPocketLockVisible(visible);
