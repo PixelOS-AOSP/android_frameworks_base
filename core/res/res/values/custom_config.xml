@@ -201,4 +201,9 @@
     <string name="config_pocketJudgeVendorSensorName"></string>
     <item name="config_pocketJudgeVendorSensorValue" format="float" type="dimen">1.0</item>
     <string name="config_pocketJudgeVendorProximitySensorName"></string>
+
+    <!-- Type of an OEM sensor that reports 1 when a large area, such as a palm or a pocket
+         lining, touches the screen. The device goes to sleep if that happens on the lock
+         screen. 0 if there is none. -->
+    <integer name="config_pocketLargeAreaTouchSensorType">0</integer>
 </resources>
