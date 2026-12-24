@@ -17,7 +17,11 @@ package com.android.server.pocket;
 
 import android.annotation.Hide;
 import android.Manifest;
+import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.hardware.Sensor;
@@ -127,6 +131,12 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
      * Light sensor maximum value registered in pocket with up to semi-transparent fabric.
      */
     private static final float POCKET_LIGHT_MAX_THRESHOLD = 3.0f;
+
+    /**
+     * How long the device has to stay in pocket while interactive before we report it, so a
+     * hand passing over the sensor on the lock screen doesn't trigger pocket lock.
+     */
+    private static final long INTERACTIVE_POCKET_DELAY = 1000;
 
     private final ArrayList<IPocketCallback> mCallbacks= new ArrayList<>();
 
@@ -466,6 +476,19 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
         public void onAccuracyChanged(Sensor sensor, int i) { }
     };
 
+    private final BroadcastReceiver mUserPresentReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!mInteractive) {
+                return;
+            }
+            unregisterSensorListeners();
+            // the sensor states were just reset, don't leave callbacks with an old one.
+            mHandler.removeMessages(PocketHandler.MSG_DISPATCH_CALLBACKS);
+            handleDispatchCallbacks();
+        }
+    };
+
     private boolean isDeviceInPocket() {
         if (!mSupportedByDevice){
             return false;
@@ -498,9 +521,10 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             return;
         }
         if (!mEnabled || mInteractive) {
-            if (mEnabled && isDeviceInPocket()) {
+            if (mEnabled && (isDeviceInPocket() || isKeyguardLocked())) {
                 // if device is judged to be in pocket while switching
                 // to interactive state, we need to keep monitoring.
+                // same on the lock screen, until the user unlocks.
                 return;
             }
             unregisterSensorListeners();
@@ -508,6 +532,10 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             mHandler.removeMessages(PocketHandler.MSG_UNREGISTER_TIMEOUT);
             registerSensorListeners();
         }
+    }
+
+    private boolean isKeyguardLocked() {
+        return mContext.getSystemService(KeyguardManager.class).isKeyguardLocked();
     }
 
     private void registerSensorListeners() {
@@ -641,6 +669,11 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             Log.d(TAG, "onBootPhase(): VENDOR_SENSOR: " +  mVendorPocketSensor);
         }
         mSystemReady = true;
+
+        if (mSupportedByDevice) {
+            mContext.registerReceiverForAllUsers(mUserPresentReceiver,
+                    new IntentFilter(Intent.ACTION_USER_PRESENT), null, mHandler);
+        }
 
         if (mPending) {
             final Message msg = new Message();
@@ -865,6 +898,9 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
     }
 
     private void handleUnregisterTimeout() {
+        if (isKeyguardLocked()) {
+            return;
+        }
         mHandler.removeCallbacksAndMessages(null);
         unregisterSensorListeners();
     }
@@ -888,7 +924,8 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             }
         }
         mHandler.removeMessages(PocketHandler.MSG_DISPATCH_CALLBACKS);
-        mHandler.sendEmptyMessage(PocketHandler.MSG_DISPATCH_CALLBACKS);
+        mHandler.sendEmptyMessageDelayed(PocketHandler.MSG_DISPATCH_CALLBACKS,
+                mInteractive && isDeviceInPocket ? INTERACTIVE_POCKET_DELAY : 0);
     }
 
     private void dumpInternal(PrintWriter pw) {
