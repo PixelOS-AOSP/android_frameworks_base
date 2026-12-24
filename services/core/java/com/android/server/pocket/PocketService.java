@@ -35,6 +35,7 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
+import android.os.PowerManager;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -48,7 +49,9 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.policy.WindowManagerPolicy;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -172,6 +175,10 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
     private boolean mVendorSensorRegistered;
     private Sensor mVendorSensor;
 
+    // large area touch
+    private boolean mLargeAreaTouchRegistered;
+    private Sensor mLargeAreaTouchSensor;
+
     // Custom methods
     private boolean mPocketLockVisible;
     private boolean mSupportedByDevice;
@@ -202,6 +209,11 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             mLightMaxRange = mLightSensor.getMaximumRange();
         }
         mVendorSensor = getSensor(mSensorManager, mVendorPocketSensor);
+        final int largeAreaTouchSensorType = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_pocketLargeAreaTouchSensorType);
+        if (largeAreaTouchSensorType != 0) {
+            mLargeAreaTouchSensor = mSensorManager.getDefaultSensor(largeAreaTouchSensorType);
+        }
         mSupportedByDevice = mContext.getResources().getBoolean(
                                  com.android.internal.R.bool.config_pocketModeSupported);
         mObserver = new PocketObserver(mHandler);
@@ -476,6 +488,22 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
         public void onAccuracyChanged(Sensor sensor, int i) { }
     };
 
+    private final SensorEventListener mLargeAreaTouchListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent sensorEvent) {
+            if (sensorEvent.values[0] == 1f && mLargeAreaTouchRegistered
+                    && LocalServices.getService(WindowManagerPolicy.class)
+                            .isKeyguardShowingAndNotOccluded()) {
+                Slog.i(TAG, "Large area touch on the lock screen, going to sleep");
+                mContext.getSystemService(PowerManager.class)
+                        .goToSleep(SystemClock.uptimeMillis());
+            }
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int i) { }
+    };
+
     private final BroadcastReceiver mUserPresentReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -521,7 +549,11 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             return;
         }
         if (!mEnabled || mInteractive) {
-            if (mEnabled && (isDeviceInPocket() || isKeyguardLocked())) {
+            final boolean keyguardLocked = isKeyguardLocked();
+            if (mEnabled && keyguardLocked) {
+                startListeningForLargeAreaTouch();
+            }
+            if (mEnabled && (isDeviceInPocket() || keyguardLocked)) {
                 // if device is judged to be in pocket while switching
                 // to interactive state, we need to keep monitoring.
                 // same on the lock screen, until the user unlocks.
@@ -530,6 +562,7 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             unregisterSensorListeners();
         } else {
             mHandler.removeMessages(PocketHandler.MSG_UNREGISTER_TIMEOUT);
+            stopListeningForLargeAreaTouch();
             registerSensorListeners();
         }
     }
@@ -554,6 +587,21 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
         stopListeningForVendorSensor();
         stopListeningForProximity();
         stopListeningForLight();
+        stopListeningForLargeAreaTouch();
+    }
+
+    private void startListeningForLargeAreaTouch() {
+        if (mLargeAreaTouchSensor != null && !mLargeAreaTouchRegistered) {
+            mLargeAreaTouchRegistered = mSensorManager.registerListener(mLargeAreaTouchListener,
+                    mLargeAreaTouchSensor, SensorManager.SENSOR_DELAY_NORMAL, mHandler);
+        }
+    }
+
+    private void stopListeningForLargeAreaTouch() {
+        if (mLargeAreaTouchRegistered) {
+            mSensorManager.unregisterListener(mLargeAreaTouchListener);
+            mLargeAreaTouchRegistered = false;
+        }
     }
 
     private void startListeningForVendorSensor() {
@@ -943,6 +991,7 @@ public class PocketService extends SystemService implements IBinder.DeathRecipie
             dump.put("lastLightState", mLastLightState);
             dump.put("lightRegistered", mLightRegistered);
             dump.put("lightMaxRange", mLightMaxRange);
+            dump.put("largeAreaTouchRegistered", mLargeAreaTouchRegistered);
             dump.put("VendorSensorState", mVendorSensorState);
             dump.put("lastVendorSensorState", mLastVendorSensorState);
             dump.put("VendorSensorRegistered", mVendorSensorRegistered);
