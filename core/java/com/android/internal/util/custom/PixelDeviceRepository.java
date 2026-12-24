@@ -31,7 +31,7 @@ public final class PixelDeviceRepository {
     private static final String TAG = "PixelDeviceRepository";
     public static final String CACHE_KEY = "pi_pixel_device_cache";
     public static final String STABLE_CACHE_KEY = "pi_pixel_stable_device_cache";
-    private static final int CACHE_VERSION = 2;
+    private static final int CACHE_VERSION = 3;
     private static final String META_KEY = "pi_pixel_catalog_meta";
     private static final int CATALOG_MAX_BYTES = 1024 * 1024;
     private static final int CATALOG_MAX_PROFILES = 256;
@@ -60,6 +60,8 @@ public final class PixelDeviceRepository {
         public final boolean isCanary;
         // Launch SDK from the catalog. Null when the entry omits it.
         public final String initialSdk;
+        // System properties the profile asks DroidGuard to read.
+        public final Map<String, String> systemProperties;
 
         public PixelProfile(String codename, String model, String brand, String device,
                 String product, String fingerprint, String buildId,
@@ -86,6 +88,15 @@ public final class PixelDeviceRepository {
                 String product, String fingerprint, String buildId,
                 String securityPatch, long fetchedAt, String releaseDate, boolean isCanary,
                 String initialSdk) {
+            this(codename, model, brand, device, product, fingerprint, buildId,
+                    securityPatch, fetchedAt, releaseDate, isCanary, initialSdk,
+                    Collections.emptyMap());
+        }
+
+        public PixelProfile(String codename, String model, String brand, String device,
+                String product, String fingerprint, String buildId,
+                String securityPatch, long fetchedAt, String releaseDate, boolean isCanary,
+                String initialSdk, Map<String, String> systemProperties) {
             this.codename      = codename;
             this.model         = model;
             this.brand         = brand;
@@ -98,6 +109,9 @@ public final class PixelDeviceRepository {
             this.releaseDate   = releaseDate;
             this.isCanary      = isCanary;
             this.initialSdk    = initialSdk == null || initialSdk.isEmpty() ? null : initialSdk;
+            this.systemProperties = systemProperties == null || systemProperties.isEmpty()
+                    ? Collections.emptyMap()
+                    : Collections.unmodifiableMap(new LinkedHashMap<>(systemProperties));
         }
 
         // Kotlin-style getters for compatibility with existing call sites
@@ -113,6 +127,7 @@ public final class PixelDeviceRepository {
         public String getReleaseDate()   { return releaseDate; }
         public boolean isCanary()        { return isCanary; }
         public String getInitialSdk()    { return initialSdk; }
+        public Map<String, String> getSystemProperties() { return systemProperties; }
 
         /** This profile's canary month (YYYY-MM), derived from securityPatch. */
         public String getCanaryMonth() {
@@ -476,7 +491,8 @@ public final class PixelDeviceRepository {
                             o.getLong("fetchedAt"),
                             o.optString("releaseDate", null),
                             o.optBoolean("isCanary", true), // legacy cache entries were canary-only
-                            o.optString("initialSdk", "")
+                            o.optString("initialSdk", ""),
+                            readSystemProperties(o)
                     ));
                 } catch (Exception ignored) {}
             }
@@ -510,16 +526,23 @@ public final class PixelDeviceRepository {
                 if (p.releaseDate != null) o.put("releaseDate", p.releaseDate);
                 o.put("isCanary", p.isCanary);
                 if (p.initialSdk != null) o.put("initialSdk", p.initialSdk);
+                if (!p.systemProperties.isEmpty()) {
+                    JSONObject props = new JSONObject();
+                    for (Map.Entry<String, String> entry : p.systemProperties.entrySet()) {
+                        props.put(entry.getKey(), entry.getValue());
+                    }
+                    o.put("systemProperties", props);
+                }
                 arr.put(o);
             }
             String json = arr.toString();
-            if (json.length() > 7500) {
+            if (json.length() > 32768) {
                 Log.w(TAG, "Cache JSON too large (" + json.length() + " chars), trimming to newest entries");
                 // Drop oldest entries (tail of list) until it fits
                 while (arr.length() > 1) {
                     arr.remove(arr.length() - 1);
                     json = arr.toString();
-                    if (json.length() <= 7500) break;
+                    if (json.length() <= 32768) break;
                 }
             }
             Settings.Secure.putString(context.getContentResolver(), key, json);
@@ -741,6 +764,22 @@ public final class PixelDeviceRepository {
         return Collections.unmodifiableList(out);
     }
 
+    private static Map<String, String> readSystemProperties(JSONObject profile) {
+        JSONObject obj = profile.optJSONObject("systemProperties");
+        if (obj == null) return Collections.emptyMap();
+        Map<String, String> out = new LinkedHashMap<>();
+        JSONArray names = obj.names();
+        if (names == null) return Collections.emptyMap();
+        for (int i = 0; i < names.length() && out.size() < 32; i++) {
+            String name = names.optString(i, "").trim();
+            if (name.isEmpty() || name.length() > 64) continue;
+            String value = obj.optString(name, "").trim();
+            if (value.isEmpty() || value.length() > 91) continue;
+            out.put(name, value);
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
     private static Map<String, String> readStringMap(JSONObject root, String key, boolean sdk) {
         JSONObject obj = root.optJSONObject(key);
         if (obj == null) return Collections.emptyMap();
@@ -806,7 +845,7 @@ public final class PixelDeviceRepository {
         if (initialSdk == null) initialSdk = table.defaultInitialSdk;
         return new PixelProfile(codename, model, brand, device, product, fingerprint,
                 buildId, securityPatch, now, releaseDate, entry.optBoolean("isCanary", false),
-                initialSdk);
+                initialSdk, readSystemProperties(entry));
     }
 
     private static List<PixelProfile> preferCanary(List<PixelProfile> all) {
