@@ -182,4 +182,5 @@
     <java-symbol type="string" name="config_pocketJudgeVendorSensorName" id="0x0104f005" />
     <java-symbol type="dimen" name="config_pocketJudgeVendorSensorValue" id="0x0105f00c" />
     <java-symbol type="string" name="config_pocketJudgeVendorProximitySensorName" id="0x0104f006" />
+    <java-symbol type="integer" name="config_pocketLargeAreaTouchSensorType" id="0x010ef001" />
 </resources>
