@@ -477,7 +477,7 @@ static void ImageReader_init(JNIEnv* env, jobject thiz, jobject weakThiz, jint w
     bufferConsumer->setName(consumerName);
 
 #if COM_ANDROID_GRAPHICS_LIBGUI_FLAGS(WB_MEDIA_MIGRATION)
-    ctx->setSurface(sp<Surface>::make(gbProducer));
+    ctx->setSurface(sp<Surface>::make(gbProducer, controlledByApp));
 #else
     ctx->setProducer(gbProducer);
 #endif
