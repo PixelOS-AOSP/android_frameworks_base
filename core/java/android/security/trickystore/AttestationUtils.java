@@ -241,9 +241,15 @@ public final class AttestationUtils {
 
         hash = readPersisted(HBK_FILE);
         if (hash == null) {
-            Log.i(TAG, "initBootHash: No prop or disk state, attempting TEE extraction");
-            hash = extractBootHashFromTee();
-            if (hash != null) writePersisted(HBK_FILE, hash);
+            // On RKP-only devices keystore2 needs rkpd for the attestation key, but rkpd is not
+            // available yet at this point: the probe blocks boot for 10 seconds, then fails.
+            if (SystemProperties.getBoolean("remote_provisioning.tee.rkp_only", false)) {
+                Log.i(TAG, "initBootHash: RKP-only device, skipping early TEE extraction");
+            } else {
+                Log.i(TAG, "initBootHash: No prop or disk state, attempting TEE extraction");
+                hash = extractBootHashFromTee();
+                if (hash != null) writePersisted(HBK_FILE, hash);
+            }
         } else {
             Log.i(TAG, "initBootHash: Boot hash loaded from disk: " + bytesToHex(hash));
         }
