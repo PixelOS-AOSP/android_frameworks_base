@@ -23,9 +23,9 @@ import java.util.Set;
 @Hide
 public final class TrickyStoreTargets {
     // Attesting through a hooked process breaks STRONG — always skipped
-    // regardless of what mode the target list has for them, and never
-    // auto-targeted by SpoofManager. Kept off TrickyStoreService so processes
-    // loading the keystore hooks do not allocate these package names in their heap.
+    // regardless of what mode the target list has for them. Kept off
+    // TrickyStoreService so processes loading the keystore hooks do not
+    // allocate these package names in their heap.
     public static final Set<String> XPOSED_PACKAGES = Set.of(
             "org.lsposed.manager",
             "io.github.lsposed.manager",
