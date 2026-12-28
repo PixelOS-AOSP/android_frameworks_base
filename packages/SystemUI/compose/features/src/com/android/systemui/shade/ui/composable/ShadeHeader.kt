@@ -254,8 +254,9 @@ fun ContentScope.CollapsedShadeHeader(
                     onClick = viewModel::onClockClicked,
                     textColor = textColor,
                     modifier =
+                        // No minimum width, it would leave a gap between short times and the date.
                         Modifier.sysuiResTag("expanded_header_clock")
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .wrapContentSize(Alignment.CenterStart),
                 )
                 VariableDayDate(
@@ -264,7 +265,8 @@ fun ContentScope.CollapsedShadeHeader(
                     textColor = textColor,
                     modifier =
                         Modifier.element(ShadeHeader.Elements.CollapsedContentStart)
-                            .weight(1f, fill = false),
+                            .weight(1f, fill = false)
+                            .padding(start = 7.dp),
                 )
             }
         },
