@@ -178,7 +178,10 @@ constructor(
                 traceName = "SmallScreenCaptureRecordContent#touchableBoundsViewModel",
                 key = viewTreeObserver ?: Unit,
             ) {
-                touchableBoundsViewModelFactory.create(viewTreeObserver)
+                touchableBoundsViewModelFactory.create(
+                    viewTreeObserver = viewTreeObserver,
+                    requestLayout = { window?.decorView?.requestLayout() },
+                )
             }
 
         var predictiveBackProgress: Float by remember { mutableFloatStateOf(0f) }
