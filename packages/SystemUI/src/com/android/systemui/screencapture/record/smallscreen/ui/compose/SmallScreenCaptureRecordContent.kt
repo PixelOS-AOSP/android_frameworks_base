@@ -200,10 +200,14 @@ constructor(
             modifier =
                 Modifier.thenIf(!windowState.isBackEnabled) { Modifier.systemGestureExclusion() }
                     .dim(
+                        // Use the target state so that the dim fades along with the toolbar. The
+                        // overlay shares the dim region, so wait until it's completely gone.
                         isVisible =
-                            with(visibilityTransition.currentState) {
+                            with(visibilityTransition.targetState) {
                                 shouldShowToolbar && !shouldShowOverlay
-                            } && !viewModel.isRecording,
+                            } &&
+                                !visibilityTransition.currentState.shouldShowOverlay &&
+                                !viewModel.isRecording,
                         region = touchableBoundsViewModel.getBoundsRegion(TouchableBounds.Dim),
                         onClick = { viewModel.dismiss() },
                     )
