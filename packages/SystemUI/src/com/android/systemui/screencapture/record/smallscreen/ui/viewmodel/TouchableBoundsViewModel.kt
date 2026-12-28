@@ -26,7 +26,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class TouchableBounds {
@@ -48,6 +50,7 @@ class TouchableBoundsViewModel
 @AssistedInject
 constructor(
     @Assisted private val viewTreeObserver: ViewTreeObserver?,
+    @Assisted private val requestLayout: () -> Unit,
     private val clock: SystemClock,
 ) : HydratedActivatable() {
 
@@ -55,6 +58,7 @@ constructor(
     private val lastJoinedBounds by lazy { Region.obtain() }
 
     private var lastFillTimestamp: Long = 0
+    private var refreshJob: Job? = null
 
     override suspend fun onActivated(): Unit = coroutineScope {
         launch {
@@ -69,9 +73,22 @@ constructor(
                 } else {
                     touchableRegion.set(lastJoinedBounds)
                 }
+
+                // Bounds can change while throttled, or after this pass when Compose lays out
+                // during draw. Without another pass the window would keep the stale region.
+                if (refreshJob?.isActive != true) {
+                    refreshJob =
+                        this@coroutineScope.launch {
+                            delay(fillDelay)
+                            if (joinBounds() != lastJoinedBounds) requestLayout()
+                        }
+                }
             }
         }
     }
+
+    private fun joinBounds(): Region =
+        Region().also { joined -> bounds.values.forEach { joined.op(it, Region.Op.UNION) } }
 
     fun getBoundsRegion(touchableBounds: TouchableBounds): Region {
         return bounds.getOrPut(touchableBounds) { Region.obtain() }
@@ -79,7 +96,10 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(viewTreeObserver: ViewTreeObserver?): TouchableBoundsViewModel
+        fun create(
+            viewTreeObserver: ViewTreeObserver?,
+            requestLayout: () -> Unit,
+        ): TouchableBoundsViewModel
     }
 }
 
