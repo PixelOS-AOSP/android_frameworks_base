@@ -1391,10 +1391,9 @@ public final class BatteryStatsService extends IBatteryStats.Stub
             final long screenOffDeepSleepUs =
                     Math.max(0, screenOffRealtimeUs - screenOffUptimeUs);
             final long screenOffDischargeUah = mStats.getUahDischargeScreenOff(which);
+            // Screen off already includes the always-on display.
             final long screenOnDischargeUah = Math.max(0L,
-                    mStats.getUahDischarge(which)
-                    - screenOffDischargeUah
-                    - mStats.getUahDischargeScreenDoze(which));
+                    mStats.getUahDischarge(which) - screenOffDischargeUah);
 
             return new BatterySummaryStats(
                     screenOnTimeUs / 1000,
