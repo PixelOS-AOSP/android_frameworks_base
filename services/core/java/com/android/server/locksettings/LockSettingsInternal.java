@@ -17,6 +17,7 @@
 package com.android.server.locksettings;
 
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.admin.PasswordMetrics;
@@ -130,6 +131,17 @@ public abstract class LockSettingsInternal {
      */
     public abstract boolean unlockUserWithToken(long tokenHandle, byte[] token, int userId);
 
+
+    /**
+     * Returns whether Gatekeeper issued this exact HardwareAuthToken for the user within the last
+     * 10 minutes, in response to a biometric challenge. The HMAC key never leaves the TEE, so this
+     * is how system_server can tell a genuine token from a forged one.
+     *
+     * @param hardwareAuthToken the token to look up
+     * @param userId the ID of the user the token must have been issued for
+     */
+    public abstract boolean isRecentGatekeeperHat(@NonNull byte[] hardwareAuthToken,
+            @UserIdInt int userId);
 
     /**
      * Lock the specified user, i.e. storage, keystore state, and strong auth flags.

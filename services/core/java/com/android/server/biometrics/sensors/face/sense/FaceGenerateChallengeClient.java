@@ -18,6 +18,7 @@
 package com.android.server.biometrics.sensors.face.sense;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.face.IFaceServiceReceiver;
 import android.os.IBinder;
@@ -81,6 +82,12 @@ public class FaceGenerateChallengeClient extends GenerateChallengeClient<ISenseS
     /** @return An arbitrary time value for caching provided to the constructor. */
     public long getCreatedAt() {
         return mCreatedAt;
+    }
+
+    /** @return The generated challenge, or null if there is no result yet. */
+    @Nullable
+    public Long getChallenge() {
+        return mChallengeResult;
     }
 
     /**

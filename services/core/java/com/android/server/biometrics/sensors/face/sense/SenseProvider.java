@@ -55,7 +55,9 @@ import android.util.proto.ProtoOutputStream;
 import android.view.Surface;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.LocalServices;
 import com.android.server.biometrics.AuthenticationStatsCollector;
+import com.android.server.biometrics.HardwareAuthTokenUtils;
 import com.android.server.biometrics.SensorServiceStateProto;
 import com.android.server.biometrics.SensorStateProto;
 import com.android.server.biometrics.UserStateProto;
@@ -82,6 +84,7 @@ import com.android.server.biometrics.sensors.face.FaceUtils;
 import com.android.server.biometrics.sensors.face.LockoutHalImpl;
 import com.android.server.biometrics.sensors.face.ServiceProvider;
 import com.android.server.biometrics.sensors.face.UsageStats;
+import com.android.server.locksettings.LockSettingsInternal;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -577,6 +580,21 @@ public class SenseProvider implements ServiceProvider {
         });
     }
 
+    /**
+     * Unlike a HAL backed by the TEE, the Sense service can't authenticate the token itself.
+     */
+    private boolean isEnrollTokenValid(@NonNull byte[] hardwareAuthToken, int userId) {
+        if (mGeneratedChallengeCache == null
+                || mGeneratedChallengeCache.getTargetUserId() != userId
+                || mGeneratedChallengeCache.getChallenge() == null) {
+            return false;
+        }
+        return LocalServices.getService(LockSettingsInternal.class)
+                        .isRecentGatekeeperHat(hardwareAuthToken, userId)
+                && HardwareAuthTokenUtils.toHardwareAuthToken(hardwareAuthToken).challenge
+                        == mGeneratedChallengeCache.getChallenge();
+    }
+
     @Override
     public long scheduleEnroll(int sensorId, @NonNull IBinder token,
             @NonNull byte[] hardwareAuthToken, int userId, @NonNull IFaceServiceReceiver receiver,
@@ -595,21 +613,19 @@ public class SenseProvider implements ServiceProvider {
                     return;
                 }
             }
+            if (!isEnrollTokenValid(hardwareAuthToken, userId)) {
+                Slog.e(TAG, "Rejecting enroll with an invalid auth token, user: " + userId);
+                try {
+                    receiver.onError(BiometricFaceConstants.FACE_ERROR_UNABLE_TO_PROCESS,
+                            0 /* vendorCode */);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Remote exception", e);
+                }
+                return;
+            }
             scheduleUpdateActiveUserWithoutHandler(userId);
 
             BiometricNotificationUtils.cancelFaceReEnrollNotification(mContext);
-
-            // Settings may enter enrollment with a gatekeeper HAT obtained from the credential
-            // confirmation instead of a challenge from this HAL, e.g. when enrolling a private
-            // space profile. Generate one here so that enroll() does not bail out.
-            final ISenseService daemon = getLazyDaemonForUser(userId).get();
-            if (daemon != null && !isGeneratedChallengeCacheValid(userId)) {
-                try {
-                    daemon.generateChallenge(ENROLL_TIMEOUT_SEC);
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to generate challenge for enroll", e);
-                }
-            }
 
             final FaceEnrollClient client = new FaceEnrollClient(mContext, getLazyDaemonForUser(userId), token,
                     new ClientMonitorCallbackConverter(receiver), userId, hardwareAuthToken,

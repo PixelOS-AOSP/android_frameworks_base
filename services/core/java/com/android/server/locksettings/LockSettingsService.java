@@ -186,6 +186,7 @@ import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.List;
@@ -266,6 +267,7 @@ public class LockSettingsService extends ILockSettings.Stub {
     // sensor's enrollment. If biometric enrollment requests a password handle that has expired, the
     // user's credential must be presented again, e.g. via ConfirmLockPattern/ConfirmLockPassword.
     private static final int GK_PW_HANDLE_STORE_DURATION_MS = 10 * 60 * 1000; // 10 minutes
+    private static final int GK_HAT_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
 
     private static final int HEADLESS_VENDOR_AUTH_SECRET_LENGTH = 32;
 
@@ -289,6 +291,8 @@ public class LockSettingsService extends ILockSettings.Stub {
     private final SynchronizedStrongAuthTracker mStrongAuthTracker;
     private final BiometricDeferredQueue mBiometricDeferredQueue;
     private final LongSparseArray<byte[]> mGatekeeperPasswords;
+    @GuardedBy("mGatekeeperHats")
+    private final List<GatekeeperHat> mGatekeeperHats = new ArrayList<>();
     private final SoftwareRateLimiter mSoftwareRateLimiter;
 
     private final NotificationManager mNotificationManager;
@@ -2681,7 +2685,34 @@ public class LockSettingsService extends ILockSettings.Stub {
                         gatekeeperPassword, challenge, userId);
             }
         }
+        if (response != null && response.isMatched()) {
+            synchronized (mGatekeeperHats) {
+                removeExpiredGatekeeperHatsLocked();
+                mGatekeeperHats.add(new GatekeeperHat(response.getGatekeeperHAT(), userId,
+                        SystemClock.elapsedRealtime()));
+            }
+        }
         return response;
+    }
+
+    private record GatekeeperHat(byte[] token, int userId, long issuedAtMs) {}
+
+    @GuardedBy("mGatekeeperHats")
+    private void removeExpiredGatekeeperHatsLocked() {
+        final long now = SystemClock.elapsedRealtime();
+        mGatekeeperHats.removeIf(hat -> now - hat.issuedAtMs() > GK_HAT_MAX_AGE_MS);
+    }
+
+    private boolean isRecentGatekeeperHat(byte[] hardwareAuthToken, int userId) {
+        synchronized (mGatekeeperHats) {
+            removeExpiredGatekeeperHatsLocked();
+            for (GatekeeperHat hat : mGatekeeperHats) {
+                if (hat.userId() == userId && Arrays.equals(hat.token(), hardwareAuthToken)) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     @Override
@@ -4388,6 +4419,12 @@ public class LockSettingsService extends ILockSettings.Stub {
         @Override
         public boolean unlockUserWithToken(long tokenHandle, byte[] token, int userId) {
             return LockSettingsService.this.unlockUserWithToken(tokenHandle, token, userId);
+        }
+
+        @Override
+        public boolean isRecentGatekeeperHat(@NonNull byte[] hardwareAuthToken,
+                @UserIdInt int userId) {
+            return LockSettingsService.this.isRecentGatekeeperHat(hardwareAuthToken, userId);
         }
 
         @Override
