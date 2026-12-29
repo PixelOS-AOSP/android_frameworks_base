@@ -1407,7 +1407,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                     screenOffDischargeUah / 1000,
                     screenOnDischargeUah / 1000,
                     mStats.getLearnedBatteryCapacity(),
-                    mStats.getEstimatedBatteryCapacity());
+                    mStats.getEstimatedBatteryCapacity(),
+                    mStats.getSessionStartClockTime());
         }
     }
 
