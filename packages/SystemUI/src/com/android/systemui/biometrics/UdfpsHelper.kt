@@ -174,6 +174,7 @@ class UdfpsHelper(
     }
 
     fun removeDimLayer() {
+        alphaAnimator.cancel()
         windowManager.removeView(view)
         displayManager.unregisterDisplayListener(displayListener)
     }
