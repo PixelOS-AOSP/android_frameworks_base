@@ -41,6 +41,8 @@ import com.android.systemui.res.R;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.plugins.statusbar.StatusBarStateController;
+import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.policy.BatteryController;
 
 import javax.inject.Inject;
@@ -70,6 +72,7 @@ public class BatteryInfoNotificationController implements CoreStartable {
     private final BatteryStatsManager mBatteryStatsManager;
     private final PowerManager mPowerManager;
     private final BatteryController mBatteryController;
+    private final StatusBarStateController mStatusBarStateController;
     private final ContentObserver mSettingsObserver;
 
     private final int mCurrentSign;
@@ -86,6 +89,8 @@ public class BatteryInfoNotificationController implements CoreStartable {
     private volatile int mPlugged = 0;
     private volatile boolean mEnabled;
     private volatile boolean mScreenOn;
+    /** Whether the shade or the lock screen, and so the notification, can be seen. */
+    private volatile boolean mVisible;
     private volatile BatterySummaryStats mCachedStats;
     private volatile String mCachedEstimate = "";
     private volatile String mLastNotifText = "";
@@ -120,7 +125,7 @@ public class BatteryInfoNotificationController implements CoreStartable {
     private final Runnable mPollRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!mEnabled || !mScreenOn) return;
+            if (!shouldPoll()) return;
             mCurrentMa = readCurrentMa();
             updateActiveRateFromCurrent();
             final long now = SystemClock.uptimeMillis();
@@ -147,6 +152,7 @@ public class BatteryInfoNotificationController implements CoreStartable {
                     mStatus      = intent.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN);
                     mPlugged     = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
                     syncChargeSession(SystemClock.elapsedRealtime());
+                    if (!shouldPoll()) break;
                     mMainHandler.post(() ->
                             mBatteryController.getEstimatedTimeRemainingString(est -> {
                                 mCachedEstimate = est != null ? est : "";
@@ -174,18 +180,33 @@ public class BatteryInfoNotificationController implements CoreStartable {
         }
     };
 
+    private final StatusBarStateController.StateListener mStateListener =
+            new StatusBarStateController.StateListener() {
+                @Override
+                public void onStateChanged(int newState) {
+                    updateVisibility();
+                }
+
+                @Override
+                public void onExpandedChanged(boolean isExpanded) {
+                    updateVisibility();
+                }
+            };
+
     @Inject
     public BatteryInfoNotificationController(
             Context context,
             @Main Handler mainHandler,
             @Background Handler bgHandler,
             BatteryController batteryController,
-            PowerManager powerManager) {
+            PowerManager powerManager,
+            StatusBarStateController statusBarStateController) {
         mContext = context;
         mMainHandler = mainHandler;
         mBgHandler = bgHandler;
         mBatteryController = batteryController;
         mPowerManager = powerManager;
+        mStatusBarStateController = statusBarStateController;
         mNotifManager = context.getSystemService(NotificationManager.class);
         mBatteryManager = context.getSystemService(BatteryManager.class);
         mBatteryStatsManager = context.getSystemService(BatteryStatsManager.class);
@@ -231,6 +252,8 @@ public class BatteryInfoNotificationController implements CoreStartable {
         mContext.registerReceiver(mReceiver, filter, null, mBgHandler,
                 Context.RECEIVER_NOT_EXPORTED);
         mReceiverRegistered = true;
+        mStatusBarStateController.addCallback(mStateListener);
+        mVisible = isNotificationVisible();
         mLastStatsFetch = 0;
         mBgHandler.post(() -> syncChargeSession(SystemClock.elapsedRealtime()));
         startPolling();
@@ -241,6 +264,7 @@ public class BatteryInfoNotificationController implements CoreStartable {
         stopPolling();
         if (mReceiverRegistered) {
             mContext.unregisterReceiver(mReceiver);
+            mStatusBarStateController.removeCallback(mStateListener);
             mReceiverRegistered = false;
         }
         mBgHandler.post(() -> {
@@ -252,7 +276,28 @@ public class BatteryInfoNotificationController implements CoreStartable {
 
     private void startPolling() {
         mBgHandler.removeCallbacks(mPollRunnable);
-        if (mEnabled && mScreenOn) mBgHandler.post(mPollRunnable);
+        if (shouldPoll()) mBgHandler.post(mPollRunnable);
+    }
+
+    private boolean shouldPoll() {
+        return mEnabled && mScreenOn && mVisible;
+    }
+
+    private boolean isNotificationVisible() {
+        return mStatusBarStateController.isExpanded()
+                || mStatusBarStateController.getState() != StatusBarState.SHADE;
+    }
+
+    private void updateVisibility() {
+        final boolean visible = isNotificationVisible();
+        if (visible == mVisible) return;
+        mVisible = visible;
+        if (visible) {
+            mLastStatsFetch = 0;
+            startPolling();
+        } else {
+            stopPolling();
+        }
     }
 
     private void stopPolling() {
