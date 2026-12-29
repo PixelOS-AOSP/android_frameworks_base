@@ -1583,11 +1583,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
     public void resetStatistics() {
         super.resetStatistics_enforcePermission();
         awaitCompletion();
-        synchronized (mStats) {
-            mStats.resetAllStatsAndHistoryLocked(
-                    BatteryStatsImpl.RESET_REASON_ADB_COMMAND);
-        }
-        scheduleWriteToDisk();
+        mStats.resetAllStatsKeepingHistory();
     }
 
     @Override
