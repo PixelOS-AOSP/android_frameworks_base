@@ -7386,6 +7386,18 @@ public class BatteryStatsImpl extends BatteryStats {
     }
 
     /**
+     * Returns the wall clock time when the BatteryStats session started. Unlike
+     * {@link #getStartClockTime()}, this survives a restart on devices whose clock isn't set
+     * yet when the system starts.
+     */
+    public long getSessionStartClockTime() {
+        synchronized (this) {
+            return Math.min(getStartClockTime(), mClock.currentTimeMillis()
+                    - (mMonotonicClock.monotonicTime() - mMonotonicStartTime));
+        }
+    }
+
+    /**
      * Returns the monotonic time when the BatteryStats session started.
      */
     public long getMonotonicStartTime() {
