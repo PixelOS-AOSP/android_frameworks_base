@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -23,9 +24,8 @@ import android.annotation.NonNull;
  *
  * <p>Check {@link #available} before reading counter fields — when the suspend-control
  * service is not present all counter fields are zero and {@code available} is {@code false}.
- *
- * @hide
  */
+@Hide
 public final class SuspendStats implements Parcelable {
     /**
      * {@code true} if the suspend-control service was reachable and returned valid data;
@@ -43,7 +43,7 @@ public final class SuspendStats implements Parcelable {
     public final long backoffContinueCount;
     public final long sleepTimeMillis;
 
-    /** @hide */
+    @Hide
     public SuspendStats(long suspendAttemptCount, long failedSuspendCount,
             long shortSuspendCount, long suspendTimeMillis, long shortSuspendTimeMillis,
             long suspendOverheadTimeMillis, long failedSuspendOverheadTimeMillis,
