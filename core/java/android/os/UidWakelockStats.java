@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -24,9 +25,8 @@ import android.annotation.NonNull;
  * <p>Partial wakelocks are the most battery-impactful kind: they prevent the CPU from
  * sleeping even when the screen is off. Each instance represents a single named wakelock
  * held by a specific UID.
- *
- * @hide
  */
+@Hide
 public final class UidWakelockStats implements Parcelable {
     /** UID that holds this wakelock. */
     public final int uid;
@@ -38,7 +38,7 @@ public final class UidWakelockStats implements Parcelable {
     /** Number of times this partial wakelock was acquired. */
     public final int count;
 
-    /** @hide */
+    @Hide
     public UidWakelockStats(int uid, @NonNull String wakelockName,
             long partialTimeMs, int count) {
         this.uid = uid;

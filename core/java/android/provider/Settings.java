@@ -6767,8 +6767,8 @@ public final class Settings {
          * Shows realtime current draw, temperature, time remaining, and
          * cumulative screen-on/off discharge stats since last charge.
          * 0 = disabled (default), 1 = enabled
-         * @hide
          */
+        @Hide
         public static final String BATTERY_INFO_NOTIFICATION = "battery_info_notification";
 
         /**
