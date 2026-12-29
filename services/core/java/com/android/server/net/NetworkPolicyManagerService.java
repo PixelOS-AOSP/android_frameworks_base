@@ -63,6 +63,7 @@ import static android.net.ConnectivityManager.FIREWALL_CHAIN_LOW_POWER_STANDBY;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_ALLOW;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_DENY_ADMIN;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_DENY_USER;
+import static android.net.ConnectivityManager.FIREWALL_CHAIN_OEM_DENY_1;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_POWERSAVE;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_RESTRICTED;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_STANDBY;
@@ -96,6 +97,7 @@ import static android.net.NetworkPolicyManager.FIREWALL_RULE_DEFAULT;
 import static android.net.NetworkPolicyManager.FOREGROUND_THRESHOLD_STATE;
 import static android.net.NetworkPolicyManager.POLICY_ALLOW_METERED_BACKGROUND;
 import static android.net.NetworkPolicyManager.POLICY_NONE;
+import static android.net.NetworkPolicyManager.POLICY_REJECT_ALL;
 import static android.net.NetworkPolicyManager.POLICY_REJECT_METERED_BACKGROUND;
 import static android.net.NetworkPolicyManager.RULE_ALLOW_ALL;
 import static android.net.NetworkPolicyManager.RULE_NONE;
@@ -1096,6 +1098,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                     }
 
                     enableFirewallChainUL(FIREWALL_CHAIN_BACKGROUND, true);
+                    enableFirewallChainUL(FIREWALL_CHAIN_OEM_DENY_1, true);
                     setRestrictBackgroundUL(mLoadedRestrictBackground, "init_service");
                     updateRulesForGlobalChangeAL(false);
                     updateNotificationsNL();
@@ -3280,6 +3283,9 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             final long token = Binder.clearCallingIdentity();
             try {
                 final int oldPolicy = mUidPolicy.get(uid, POLICY_NONE);
+                // Callers use this to switch between the metered policies. Don't let them give an
+                // app that the user blocked its network access back.
+                policy = (policy & ~POLICY_REJECT_ALL) | (oldPolicy & POLICY_REJECT_ALL);
                 if (oldPolicy != policy) {
                     setUidPolicyUncheckedUL(uid, oldPolicy, policy, true);
                     mLogger.uidPolicyChanged(uid, oldPolicy, policy);
@@ -3346,10 +3352,12 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
         if (!isUidValidForAllowlistRulesUL(uid)) {
             notifyApp = false;
         } else {
-            final boolean wasDenied = oldPolicy == POLICY_REJECT_METERED_BACKGROUND;
-            final boolean isDenied = policy == POLICY_REJECT_METERED_BACKGROUND;
-            final boolean wasAllowed = oldPolicy == POLICY_ALLOW_METERED_BACKGROUND;
-            final boolean isAllowed = policy == POLICY_ALLOW_METERED_BACKGROUND;
+            final int oldMeteredPolicy = oldPolicy & ~POLICY_REJECT_ALL;
+            final int meteredPolicy = policy & ~POLICY_REJECT_ALL;
+            final boolean wasDenied = oldMeteredPolicy == POLICY_REJECT_METERED_BACKGROUND;
+            final boolean isDenied = meteredPolicy == POLICY_REJECT_METERED_BACKGROUND;
+            final boolean wasAllowed = oldMeteredPolicy == POLICY_ALLOW_METERED_BACKGROUND;
+            final boolean isAllowed = meteredPolicy == POLICY_ALLOW_METERED_BACKGROUND;
             final boolean wasBlocked = wasDenied || (mRestrictBackground && !wasAllowed);
             final boolean isBlocked = isDenied || (mRestrictBackground && !isAllowed);
             if ((wasAllowed && (!isAllowed || isDenied))
@@ -3379,6 +3387,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
         }
 
         // uid policy changed, recompute rules and persist policy.
+        updateRulesForRejectAllUL(uid);
         updateRulesForDataUsageRestrictionsUL(uid);
         if (persist) {
             synchronized (mNetworkPoliciesSecondLock) {
@@ -3757,7 +3766,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
-            if (policy == POLICY_REJECT_METERED_BACKGROUND) {
+            if ((policy & ~POLICY_REJECT_ALL) == POLICY_REJECT_METERED_BACKGROUND) {
                 // App is restricted.
                 return RESTRICT_BACKGROUND_STATUS_ENABLED;
             }
@@ -5230,6 +5239,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             updateRulesForAppIdleUL();
             updateRulesForRestrictPowerUL();
             updateRulesForRestrictBackgroundUL();
+            updateRulesForRejectAllUL();
             updateRestrictedModeAllowlistUL();
 
             // If the set of restricted networks may have changed, re-evaluate those.
@@ -5330,6 +5340,28 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_NETWORK);
         }
+    }
+
+    /**
+     * Applies {@link NetworkPolicyManager#POLICY_REJECT_ALL} to every uid, and drops the rules of
+     * uids that no longer have it.
+     */
+    @GuardedBy("mUidRulesFirstLock")
+    private void updateRulesForRejectAllUL() {
+        final SparseIntArray uidRules = new SparseIntArray();
+        for (int i = 0; i < mUidPolicy.size(); i++) {
+            if ((mUidPolicy.valueAt(i) & POLICY_REJECT_ALL) != 0) {
+                uidRules.put(mUidPolicy.keyAt(i), FIREWALL_RULE_DENY);
+            }
+        }
+        setUidFirewallRulesUL(FIREWALL_CHAIN_OEM_DENY_1, uidRules);
+    }
+
+    @GuardedBy("mUidRulesFirstLock")
+    private void updateRulesForRejectAllUL(int uid) {
+        final boolean rejectAll = (mUidPolicy.get(uid, POLICY_NONE) & POLICY_REJECT_ALL) != 0;
+        setUidFirewallRuleUL(FIREWALL_CHAIN_OEM_DENY_1, uid,
+                rejectAll ? FIREWALL_RULE_DENY : FIREWALL_RULE_DEFAULT);
     }
 
     private void forEachUid(String tag, IntConsumer consumer) {
@@ -5567,6 +5599,9 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
 
         // Update internal state for power-related modes.
         updateRulesForPowerRestrictionsUL(uid);
+
+        // Update firewall rule for apps that may not use any network.
+        updateRulesForRejectAllUL(uid);
 
         // Update firewall and internal rules for Data Saver Mode.
         updateRulesForDataUsageRestrictionsUL(uid);
@@ -6532,6 +6567,8 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             mNetworkManager.setFirewallUidRule(FIREWALL_CHAIN_LOW_POWER_STANDBY, uid,
                     FIREWALL_RULE_DEFAULT);
             mNetworkManager.setFirewallUidRule(FIREWALL_CHAIN_BACKGROUND, uid,
+                    FIREWALL_RULE_DEFAULT);
+            mNetworkManager.setFirewallUidRule(FIREWALL_CHAIN_OEM_DENY_1, uid,
                     FIREWALL_RULE_DEFAULT);
             if (mUseMeteredFirewallChains) {
                 mNetworkManager.setFirewallUidRule(FIREWALL_CHAIN_METERED_DENY_ADMIN, uid,

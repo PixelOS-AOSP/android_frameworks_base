@@ -95,6 +95,13 @@ public class NetworkPolicyManager {
     @Hide
     public static final int POLICY_ALLOW_METERED_BACKGROUND = 0x4;
 
+    /**
+     * Reject network usage on all networks. Only changed by {@link #addUidPolicy} and
+     * {@link #removeUidPolicy}; {@link #setUidPolicy} leaves it as it is.
+     */
+    @Hide
+    public static final int POLICY_REJECT_ALL = 0x40000;
+
     /*
      * Rules defining whether an uid has access to a network given its type (metered / non-metered).
      *
@@ -205,6 +212,9 @@ public class NetworkPolicyManager {
 
     @Hide
     public static final String FIREWALL_CHAIN_NAME_METERED_DENY_ADMIN = "metered_deny_admin";
+
+    @Hide
+    public static final String FIREWALL_CHAIN_NAME_REJECT_ALL = "reject_all";
 
     private static final boolean ALLOW_PLATFORM_APP_POLICY = true;
 
