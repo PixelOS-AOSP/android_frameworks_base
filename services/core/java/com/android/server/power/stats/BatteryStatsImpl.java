@@ -11090,6 +11090,17 @@ public class BatteryStatsImpl extends BatteryStats {
     }
 
     /**
+     * Starts the stats over like unplugging after a charge does: app usage is saved first, and
+     * the battery history is kept.
+     */
+    public void resetAllStatsKeepingHistory() {
+        saveBatteryUsageStatsOnNewSession();
+        synchronized (this) {
+            resetAllStatsAndHistoryLocked(RESET_REASON_FULL_CHARGE);
+        }
+    }
+
+    /**
      * Starts a new battery stats session, resetting counters and timers. If this method is called
      * before MIN_BATTERY_SESSION_DURATION_MILLIS from the beginning of the current session, the
      * call is ignored.
