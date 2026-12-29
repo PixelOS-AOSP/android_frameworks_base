@@ -138,6 +138,7 @@ public class SenseProvider implements ServiceProvider {
     private final int mSensorId;
     private final List<Long> mGeneratedChallengeCount = new ArrayList<>();
     private FaceGenerateChallengeClient mGeneratedChallengeCache = null;
+    private final List<Runnable> mPendingChallengeRequests = new ArrayList<>();
 
     private final UserSwitchObserver mUserSwitchObserver = new SynchronousUserSwitchObserver() {
         @Override
@@ -467,8 +468,9 @@ public class SenseProvider implements ServiceProvider {
         return mTestHalEnabled || isServiceEnabled();
     }
 
-    private boolean isGeneratedChallengeCacheValid() {
+    private boolean isGeneratedChallengeCacheValid(int userId) {
         return mGeneratedChallengeCache != null
+                && mGeneratedChallengeCache.getTargetUserId() == userId
                 && sSystemClock.millis() - mGeneratedChallengeCache.getCreatedAt()
                 < GENERATE_CHALLENGE_REUSE_INTERVAL_MILLIS;
     }
@@ -497,7 +499,11 @@ public class SenseProvider implements ServiceProvider {
             @NonNull IFaceServiceReceiver receiver, @NonNull String opPackageName) {
         mHandler.post(() -> {
             if (getDaemon(userId) == null) {
-                bindService(userId);
+                if (bindService(userId)) {
+                    mPendingChallengeRequests.add(() -> scheduleGenerateChallenge(
+                            sensorId, userId, token, receiver, opPackageName));
+                    return;
+                }
                 try {
                     receiver.onChallengeGenerated(sensorId, userId, 0L);
                     return;
@@ -508,7 +514,7 @@ public class SenseProvider implements ServiceProvider {
             }
             incrementChallengeCount();
 
-            if (isGeneratedChallengeCacheValid()) {
+            if (isGeneratedChallengeCacheValid(userId)) {
                 Slog.d(TAG, "Current challenge is cached and will be reused");
                 mGeneratedChallengeCache.reuseResult(receiver);
                 return;
@@ -597,8 +603,7 @@ public class SenseProvider implements ServiceProvider {
             // confirmation instead of a challenge from this HAL, e.g. when enrolling a private
             // space profile. Generate one here so that enroll() does not bail out.
             final ISenseService daemon = getLazyDaemonForUser(userId).get();
-            if (daemon != null && !(isGeneratedChallengeCacheValid()
-                    && mGeneratedChallengeCache.getTargetUserId() == userId)) {
+            if (daemon != null && !isGeneratedChallengeCacheValid(userId)) {
                 try {
                     daemon.generateChallenge(ENROLL_TIMEOUT_SEC);
                 } catch (RemoteException e) {
@@ -1028,6 +1033,7 @@ public class SenseProvider implements ServiceProvider {
                         mServices.put(mUserId, senseService);
                         mHandler.post(() -> {
                             updateSchedule();
+                            runPendingChallengeRequests();
                         });
                     } catch (RemoteException e) {
                         e.printStackTrace();
@@ -1053,6 +1059,12 @@ public class SenseProvider implements ServiceProvider {
                 });
             }
             mContext.unbindService(this);
+        }
+
+        private void runPendingChallengeRequests() {
+            final List<Runnable> requests = new ArrayList<>(mPendingChallengeRequests);
+            mPendingChallengeRequests.clear();
+            requests.forEach(Runnable::run);
         }
 
         public void updateResetSchedule() {
