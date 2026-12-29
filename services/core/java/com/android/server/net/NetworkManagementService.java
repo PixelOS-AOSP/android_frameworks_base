@@ -23,6 +23,7 @@ import static android.net.ConnectivityManager.FIREWALL_CHAIN_LOW_POWER_STANDBY;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_ALLOW;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_DENY_ADMIN;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_DENY_USER;
+import static android.net.ConnectivityManager.FIREWALL_CHAIN_OEM_DENY_1;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_POWERSAVE;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_RESTRICTED;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_STANDBY;
@@ -38,6 +39,7 @@ import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_METERED_ALLOW
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_METERED_DENY_ADMIN;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_METERED_DENY_USER;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_POWERSAVE;
+import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_REJECT_ALL;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_RESTRICTED;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_STANDBY;
 import static android.net.NetworkPolicyManager.FIREWALL_RULE_DEFAULT;
@@ -202,6 +204,12 @@ public class NetworkManagementService extends INetworkManagementService.Stub {
      */
     @GuardedBy("mRulesLock")
     private final SparseIntArray mUidFirewallBackgroundRules = new SparseIntArray();
+
+    /**
+     * Contains the per-UID firewall rules that deny apps access to all networks.
+     */
+    @GuardedBy("mRulesLock")
+    private final SparseIntArray mUidFirewallRejectAllRules = new SparseIntArray();
 
     /**
      * Contains the per-UID firewall rules that are used to allowlist the app from metered-network
@@ -503,6 +511,7 @@ public class NetworkManagementService extends INetworkManagementService.Stub {
             syncFirewallChainLocked(FIREWALL_CHAIN_RESTRICTED, "restricted ");
             syncFirewallChainLocked(FIREWALL_CHAIN_LOW_POWER_STANDBY, "low power standby ");
             syncFirewallChainLocked(FIREWALL_CHAIN_BACKGROUND, FIREWALL_CHAIN_NAME_BACKGROUND);
+            syncFirewallChainLocked(FIREWALL_CHAIN_OEM_DENY_1, FIREWALL_CHAIN_NAME_REJECT_ALL);
             if (mUseMeteredFirewallChains) {
                 syncFirewallChainLocked(FIREWALL_CHAIN_METERED_ALLOW,
                         FIREWALL_CHAIN_NAME_METERED_ALLOW);
@@ -519,6 +528,7 @@ public class NetworkManagementService extends INetworkManagementService.Stub {
                     FIREWALL_CHAIN_RESTRICTED,
                     FIREWALL_CHAIN_LOW_POWER_STANDBY,
                     FIREWALL_CHAIN_BACKGROUND,
+                    FIREWALL_CHAIN_OEM_DENY_1,
             };
 
             for (int chain : chainsToEnable) {
@@ -1119,7 +1129,7 @@ public class NetworkManagementService extends INetworkManagementService.Stub {
         return switch (chain) {
             case FIREWALL_CHAIN_STANDBY, FIREWALL_CHAIN_DOZABLE, FIREWALL_CHAIN_POWERSAVE,
                     FIREWALL_CHAIN_RESTRICTED, FIREWALL_CHAIN_LOW_POWER_STANDBY,
-                    FIREWALL_CHAIN_BACKGROUND -> true;
+                    FIREWALL_CHAIN_BACKGROUND, FIREWALL_CHAIN_OEM_DENY_1 -> true;
             // METERED_* firewall chains are not yet supported by
             // ConnectivityService#setFirewallChainEnabled.
             default -> false;
@@ -1131,6 +1141,7 @@ public class NetworkManagementService extends INetworkManagementService.Stub {
             case FIREWALL_CHAIN_STANDBY:
             case FIREWALL_CHAIN_METERED_DENY_ADMIN:
             case FIREWALL_CHAIN_METERED_DENY_USER:
+            case FIREWALL_CHAIN_OEM_DENY_1:
                 return FIREWALL_DENYLIST;
             case FIREWALL_CHAIN_DOZABLE:
             case FIREWALL_CHAIN_POWERSAVE:
@@ -1261,6 +1272,8 @@ public class NetworkManagementService extends INetworkManagementService.Stub {
                 return mUidFirewallLowPowerStandbyRules;
             case FIREWALL_CHAIN_BACKGROUND:
                 return mUidFirewallBackgroundRules;
+            case FIREWALL_CHAIN_OEM_DENY_1:
+                return mUidFirewallRejectAllRules;
             case FIREWALL_CHAIN_METERED_ALLOW:
                 return mUidMeteredFirewallAllowRules;
             case FIREWALL_CHAIN_METERED_DENY_USER:
@@ -1327,6 +1340,10 @@ public class NetworkManagementService extends INetworkManagementService.Stub {
             pw.print("UID firewall background chain enabled: ");
             pw.println(getFirewallChainState(FIREWALL_CHAIN_BACKGROUND));
             dumpUidFirewallRule(pw, FIREWALL_CHAIN_NAME_BACKGROUND, mUidFirewallBackgroundRules);
+
+            pw.print("UID firewall reject all chain enabled: ");
+            pw.println(getFirewallChainState(FIREWALL_CHAIN_OEM_DENY_1));
+            dumpUidFirewallRule(pw, FIREWALL_CHAIN_NAME_REJECT_ALL, mUidFirewallRejectAllRules);
 
             pw.print("UID firewall metered allow chain enabled (Data saver mode): ");
             // getFirewallChainState should maintain a duplicated state from mDataSaverMode when
