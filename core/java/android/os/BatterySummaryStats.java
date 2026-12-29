@@ -36,13 +36,15 @@ public final class BatterySummaryStats implements Parcelable {
     public final long screenOnDischargeMah;
     public final int learnedBatteryCapacityUah;
     public final int estimatedBatteryCapacityMah;
+    /** Wall clock time at which these stats started counting. */
+    public final long startTimeMs;
 
     @Hide
     public BatterySummaryStats(long screenOnTimeMs, long screenOffTimeMs,
             long batteryRealtimeMs, long batteryUptimeMs, long deepSleepTimeMs,
             long screenOffAwakeTimeMs, int screenOnDischargePercent,
             int screenOffDischargePercent, long screenOffDischargeMah, long screenOnDischargeMah,
-            int learnedBatteryCapacityUah, int estimatedBatteryCapacityMah) {
+            int learnedBatteryCapacityUah, int estimatedBatteryCapacityMah, long startTimeMs) {
         this.screenOnTimeMs = screenOnTimeMs;
         this.screenOffTimeMs = screenOffTimeMs;
         this.batteryRealtimeMs = batteryRealtimeMs;
@@ -55,6 +57,7 @@ public final class BatterySummaryStats implements Parcelable {
         this.screenOnDischargeMah = screenOnDischargeMah;
         this.learnedBatteryCapacityUah = learnedBatteryCapacityUah;
         this.estimatedBatteryCapacityMah = estimatedBatteryCapacityMah;
+        this.startTimeMs = startTimeMs;
     }
 
     private BatterySummaryStats(@NonNull Parcel in) {
@@ -70,6 +73,7 @@ public final class BatterySummaryStats implements Parcelable {
         screenOnDischargeMah = in.readLong();
         learnedBatteryCapacityUah = in.readInt();
         estimatedBatteryCapacityMah = in.readInt();
+        startTimeMs = in.readLong();
     }
 
     @Override
@@ -86,6 +90,7 @@ public final class BatterySummaryStats implements Parcelable {
         out.writeLong(screenOnDischargeMah);
         out.writeInt(learnedBatteryCapacityUah);
         out.writeInt(estimatedBatteryCapacityMah);
+        out.writeLong(startTimeMs);
     }
 
     @NonNull
