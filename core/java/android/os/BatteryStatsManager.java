@@ -365,9 +365,8 @@ public final class BatteryStatsManager {
 
     /**
      * Retrieves a since-last-charge summary for detailed battery stats.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public BatterySummaryStats getBatterySummaryStats() {
@@ -380,9 +379,8 @@ public final class BatteryStatsManager {
 
     /**
      * Retrieves accumulated kernel/native wakeup source stats.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public WakeupSourceStats[] getKernelWakeupStats() {
@@ -395,9 +393,8 @@ public final class BatteryStatsManager {
 
     /**
      * Retrieves system suspend counters from the suspend control service.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public SuspendStats getSystemSuspendStats() {
@@ -414,9 +411,8 @@ public final class BatteryStatsManager {
      *
      * <p>Partial wakelocks keep the CPU running while the screen is off and are the
      * most common cause of unexpected battery drain.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public UidWakelockStats[] getUidWakelockStats() {
@@ -433,9 +429,8 @@ public final class BatteryStatsManager {
      *
      * <p>Alarm wakeups wake the device from deep sleep to deliver a pending alarm intent.
      * High counts here indicate an app that is preventing efficient deep-sleep.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public UidAlarmStats[] getUidAlarmStats() {
@@ -450,9 +445,8 @@ public final class BatteryStatsManager {
      * Retrieves system-wide wakeup-reason statistics since the last charge — the IRQ /
      * wake-source strings that the kernel reports as the resume reason — sorted by count
      * descending.  Reuses {@link WakeupSourceStats} (name = reason string).
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public WakeupSourceStats[] getWakeupReasonStats() {
@@ -464,8 +458,8 @@ public final class BatteryStatsManager {
     }
 
     /**
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     public void resetStatistics() {
         try {

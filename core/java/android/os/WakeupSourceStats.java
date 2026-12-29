@@ -16,19 +16,19 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Snapshot of a kernel/native wakeup source tracked by batterystats.
- *
- * @hide
  */
+@Hide
 public final class WakeupSourceStats implements Parcelable {
     @NonNull public final String name;
     public final int count;
     public final long totalTimeMs;
 
-    /** @hide */
+    @Hide
     public WakeupSourceStats(@NonNull String name, int count, long totalTimeMs) {
         this.name = name;
         this.count = count;
