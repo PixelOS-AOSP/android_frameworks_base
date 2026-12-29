@@ -61,8 +61,6 @@ public class BatteryInfoNotificationController implements CoreStartable {
     private static final long MAX_PLAUSIBLE_MA = 30_000L;
     private static final long CURRENT_ROUND_MA = 25L;
     private static final long SIGN_SAMPLE_MIN_MA = 50L;
-    private static final long RATE_WINDOW_MS = 60_000L;
-    private static final int RATE_CURRENT_SAMPLES_MAX = 24;
 
     private final Context mContext;
     private final Handler mMainHandler;
@@ -100,7 +98,6 @@ public class BatteryInfoNotificationController implements CoreStartable {
     private volatile long mStatsSnapshotElapsed;
     private volatile String mActiveRateText = "\u2013";
     private volatile String mIdleRateText = "\u2013";
-    private final java.util.ArrayDeque<CurrentSample> mCurrentSamples = new java.util.ArrayDeque<>();
 
     private boolean mChargeSessionActive;
     private long mChargeLastToggleElapsed;
@@ -113,21 +110,11 @@ public class BatteryInfoNotificationController implements CoreStartable {
     private int mChargeLastLevel;
     private long mChargeLastChargeUah;
 
-    private static final class CurrentSample {
-        final long t;
-        final long mA;
-        CurrentSample(long t, long mA) {
-            this.t = t;
-            this.mA = mA;
-        }
-    }
-
     private final Runnable mPollRunnable = new Runnable() {
         @Override
         public void run() {
             if (!shouldPoll()) return;
             mCurrentMa = readCurrentMa();
-            updateActiveRateFromCurrent();
             final long now = SystemClock.uptimeMillis();
             if (now - mLastStatsFetch > STATS_THROTTLE_MS) {
                 mLastStatsFetch = now;
@@ -313,44 +300,18 @@ public class BatteryInfoNotificationController implements CoreStartable {
             if (stats != null) {
                 mCachedStats = stats;
                 mStatsSnapshotElapsed = SystemClock.elapsedRealtime();
-                updateWindowedRates(stats);
+                updateRates(stats);
             }
             refreshNotification();
         });
     }
 
-    private void updateWindowedRates(BatterySummaryStats s) {
+    private void updateRates(BatterySummaryStats s) {
         final double capMah = batteryCapacityMah(s);
-        if (capMah <= 0 || s.screenOffDischargeMah <= 0 || s.screenOffTimeMs <= 0) {
-            return;
-        }
+        mActiveRateText = BatteryInfoFormatter.formatDischargeRatePct(
+                s.screenOnDischargeMah, s.screenOnTimeMs, capMah);
         mIdleRateText = BatteryInfoFormatter.formatDischargeRatePct(
                 s.screenOffDischargeMah, s.screenOffTimeMs, capMah);
-    }
-
-    private void updateActiveRateFromCurrent() {
-        if (mPlugged != 0) {
-            mCurrentSamples.clear();
-            return;
-        }
-        final long now = SystemClock.elapsedRealtime();
-        mCurrentSamples.addLast(new CurrentSample(now, Math.abs(mCurrentMa)));
-        while (mCurrentSamples.size() > RATE_CURRENT_SAMPLES_MAX
-                || (!mCurrentSamples.isEmpty()
-                        && now - mCurrentSamples.peekFirst().t > RATE_WINDOW_MS)) {
-            mCurrentSamples.removeFirst();
-        }
-        final BatterySummaryStats s = mCachedStats;
-        final double capMah = s != null ? batteryCapacityMah(s) : 0;
-        if (capMah <= 0) return;
-        long sum = 0;
-        int n = 0;
-        for (CurrentSample c : mCurrentSamples) { sum += c.mA; n++; }
-        if (n == 0) return;
-        final double avgMa = (double) sum / n;
-        if (avgMa <= 0) return;
-        final double pctPerH = (avgMa / capMah) * 100.0;
-        mActiveRateText = String.format(java.util.Locale.ROOT, "%.1f%%/h", pctPerH);
     }
 
     private void syncChargeSession(long now) {
@@ -428,6 +389,9 @@ public class BatteryInfoNotificationController implements CoreStartable {
     }
 
     private double batteryCapacityMah(BatterySummaryStats s) {
+        if (s.learnedBatteryCapacityUah > 0) {
+            return s.learnedBatteryCapacityUah / 1000.0;
+        }
         final long totalMah = s.screenOnDischargeMah + s.screenOffDischargeMah;
         final int totalPct = s.screenOnDischargePercent + s.screenOffDischargePercent;
         if (totalMah > 0 && totalPct > 0) {
@@ -439,9 +403,6 @@ public class BatteryInfoNotificationController implements CoreStartable {
             if (chargeUah > 0) {
                 return (chargeUah / 1000.0) / (mLevel / 100.0);
             }
-        }
-        if (s.learnedBatteryCapacityUah > 0) {
-            return s.learnedBatteryCapacityUah / 1000.0;
         }
         return s.estimatedBatteryCapacityMah;
     }
