@@ -53,9 +53,8 @@ public class BatteryInfoNotificationController implements CoreStartable {
     private static final String CHANNEL_ID = "battery_info_stats";
     private static final int NOTIF_ID = 0x560000BA;
     private static final String SETTINGS_PACKAGE = "com.android.settings";
-    private static final String EXTRA_SHOW_FRAGMENT = ":settings:show_fragment";
-    private static final String DETAILED_BATTERY_STATS_FRAGMENT =
-            "com.android.settings.fuelgauge.batteryusage.DetailedBatteryStats";
+    private static final String DETAILED_BATTERY_STATS_ACTIVITY =
+            "com.android.settings.Settings$DetailedBatteryStatsActivity";
     private static final long POLL_INTERVAL_MS = 6_000;
     private static final long STATS_THROTTLE_MS = 10_000;
     private static final long MAX_PLAUSIBLE_MA = 30_000L;
@@ -464,8 +463,7 @@ public class BatteryInfoNotificationController implements CoreStartable {
 
     private PendingIntent createDetailedStatsPendingIntent() {
         final Intent intent = new Intent()
-                .setClassName(SETTINGS_PACKAGE, "com.android.settings.SubSettings")
-                .putExtra(EXTRA_SHOW_FRAGMENT, DETAILED_BATTERY_STATS_FRAGMENT)
+                .setClassName(SETTINGS_PACKAGE, DETAILED_BATTERY_STATS_ACTIVITY)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(mContext, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
