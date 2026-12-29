@@ -18,10 +18,12 @@ package com.android.systemui.keyguard.domain.interactor
 
 import android.content.Context
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.data.repository.KeyguardSurfaceBehindRepository
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.KeyguardSurfaceBehindModel
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.notification.domain.interactor.NotificationLaunchAnimationInteractor
@@ -51,6 +53,7 @@ constructor(
     inWindowLauncherUnlockAnimationInteractor: Lazy<InWindowLauncherUnlockAnimationInteractor>,
     swipeToDismissInteractor: SwipeToDismissInteractor,
     notificationLaunchInteractor: NotificationLaunchAnimationInteractor,
+    deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
 ) {
     /**
      * The view params to use for the surface. These params describe the alpha/translation values to
@@ -109,13 +112,19 @@ constructor(
     private val isNotificationLaunchAnimationRunningOnKeyguard =
         notificationLaunchInteractor.isLaunchAnimationRunning
             .sample(
-                transitionInteractor.isFinishedIn(
-                    content = Scenes.Gone,
-                    stateWithoutSceneContainer = KeyguardState.GONE,
-                ),
+                if (SceneContainerFlag.isEnabled) {
+                    deviceEntryInteractor.get().isDeviceEntered
+                } else {
+                    transitionInteractor.isFinishedIn(
+                        content = Scenes.Gone,
+                        stateWithoutSceneContainer = KeyguardState.GONE,
+                    )
+                },
                 ::Pair,
             )
-            .map { (animationRunning, isOnGone) -> animationRunning && !isOnGone }
+            .map { (animationRunning, isDeviceEnteredOrGone) ->
+                animationRunning && !isDeviceEnteredOrGone
+            }
             .onStart { emit(false) }
 
     /**
