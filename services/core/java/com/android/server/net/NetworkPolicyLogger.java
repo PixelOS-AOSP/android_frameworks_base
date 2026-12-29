@@ -22,6 +22,7 @@ import static android.net.ConnectivityManager.FIREWALL_CHAIN_LOW_POWER_STANDBY;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_ALLOW;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_DENY_ADMIN;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_METERED_DENY_USER;
+import static android.net.ConnectivityManager.FIREWALL_CHAIN_OEM_DENY_1;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_POWERSAVE;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_RESTRICTED;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_STANDBY;
@@ -35,6 +36,7 @@ import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_METERED_ALLOW
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_METERED_DENY_ADMIN;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_METERED_DENY_USER;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_POWERSAVE;
+import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_REJECT_ALL;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_RESTRICTED;
 import static android.net.NetworkPolicyManager.FIREWALL_CHAIN_NAME_STANDBY;
 import static android.net.NetworkPolicyManager.FIREWALL_RULE_DEFAULT;
@@ -405,6 +407,8 @@ public class NetworkPolicyLogger {
                 return FIREWALL_CHAIN_NAME_METERED_DENY_USER;
             case FIREWALL_CHAIN_METERED_DENY_ADMIN:
                 return FIREWALL_CHAIN_NAME_METERED_DENY_ADMIN;
+            case FIREWALL_CHAIN_OEM_DENY_1:
+                return FIREWALL_CHAIN_NAME_REJECT_ALL;
             default:
                 return String.valueOf(chain);
         }
