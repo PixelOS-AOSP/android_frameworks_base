@@ -16,13 +16,13 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Since-last-charge battery summary used by privileged battery detail UIs.
- *
- * @hide
  */
+@Hide
 public final class BatterySummaryStats implements Parcelable {
     public final long screenOnTimeMs;
     public final long screenOffTimeMs;
@@ -37,7 +37,7 @@ public final class BatterySummaryStats implements Parcelable {
     public final int learnedBatteryCapacityUah;
     public final int estimatedBatteryCapacityMah;
 
-    /** @hide */
+    @Hide
     public BatterySummaryStats(long screenOnTimeMs, long screenOffTimeMs,
             long batteryRealtimeMs, long batteryUptimeMs, long deepSleepTimeMs,
             long screenOffAwakeTimeMs, int screenOnDischargePercent,

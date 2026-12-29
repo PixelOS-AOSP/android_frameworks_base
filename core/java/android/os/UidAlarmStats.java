@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -24,9 +25,8 @@ import android.annotation.NonNull;
  * <p>Alarm wakeups are delivered via {@code AlarmManager} with the intent flag
  * {@code FLAG_WAKE_FROM_IDLE}. This object records how many times alarms tagged
  * with a particular name woke the device for a given UID and package.
- *
- * @hide
  */
+@Hide
 public final class UidAlarmStats implements Parcelable {
     /** UID that scheduled these alarms. */
     public final int uid;
@@ -42,7 +42,7 @@ public final class UidAlarmStats implements Parcelable {
     /** Number of times this alarm tag woke the device while on battery. */
     public final int count;
 
-    /** @hide */
+    @Hide
     public UidAlarmStats(int uid, @NonNull String packageName,
             @NonNull String tag, int count) {
         this.uid = uid;
