@@ -64,7 +64,7 @@ import javax.inject.Provider;
  */
 @SysUISingleton
 public class TileServices extends IQSService.Stub {
-    static final int DEFAULT_MAX_BOUND = 3;
+    static final int DEFAULT_MAX_BOUND = 6;
     static final int REDUCED_MAX_BOUND = 1;
     private static final String TAG = "TileServices";
     private static final int META_DATA_QUERY_FLAGS = PackageManager.GET_META_DATA
