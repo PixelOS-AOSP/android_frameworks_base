@@ -158,33 +158,39 @@ fun RecordDetailsSettings(
                     onCheckedChange = { parametersViewModel.shouldRecordMicrophone = it },
                     modifier = Modifier,
                 )
-                RichSwitch(
-                    visible = parametersViewModel.canUseFrontCamera,
-                    icon =
-                        loadIcon(
-                            viewModel = drawableLoaderViewModel,
-                            resId = R.drawable.ic_selfie_expressive,
-                            contentDescription = null,
-                        ),
-                    label = stringResource(R.string.screen_record_should_show_camera_label),
-                    checked = parametersViewModel.shouldShowFrontCamera,
-                    onCheckedChange = { parametersViewModel.shouldShowFrontCamera = it },
-                    modifier = Modifier,
-                )
-                RichSwitch(
-                    visible =
-                        targetViewModel.canShowTouches && parametersViewModel.canUseShowTouches,
-                    icon =
-                        loadIcon(
-                            viewModel = drawableLoaderViewModel,
-                            resId = R.drawable.ic_touch_expressive,
-                            contentDescription = null,
-                        ),
-                    label = stringResource(R.string.screen_record_should_show_touches_label),
-                    checked = parametersViewModel.shouldShowTaps,
-                    onCheckedChange = { parametersViewModel.shouldShowTaps = it },
-                    modifier = Modifier,
-                )
+                // An exiting switch still occupies a cell, which leaves a hole with two columns.
+                if (parametersViewModel.canUseFrontCamera || !shouldUseWideLayout) {
+                    RichSwitch(
+                        visible = parametersViewModel.canUseFrontCamera,
+                        icon =
+                            loadIcon(
+                                viewModel = drawableLoaderViewModel,
+                                resId = R.drawable.ic_selfie_expressive,
+                                contentDescription = null,
+                            ),
+                        label = stringResource(R.string.screen_record_should_show_camera_label),
+                        checked = parametersViewModel.shouldShowFrontCamera,
+                        onCheckedChange = { parametersViewModel.shouldShowFrontCamera = it },
+                        modifier = Modifier,
+                    )
+                }
+                val canShowTouches =
+                    targetViewModel.canShowTouches && parametersViewModel.canUseShowTouches
+                if (canShowTouches || !shouldUseWideLayout) {
+                    RichSwitch(
+                        visible = canShowTouches,
+                        icon =
+                            loadIcon(
+                                viewModel = drawableLoaderViewModel,
+                                resId = R.drawable.ic_touch_expressive,
+                                contentDescription = null,
+                            ),
+                        label = stringResource(R.string.screen_record_should_show_touches_label),
+                        checked = parametersViewModel.shouldShowTaps,
+                        onCheckedChange = { parametersViewModel.shouldShowTaps = it },
+                        modifier = Modifier,
+                    )
+                }
                 RichSwitch(
                     visible = true,
                     icon =
