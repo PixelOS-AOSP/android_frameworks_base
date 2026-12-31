@@ -1395,6 +1395,16 @@ public final class BatteryStatsService extends IBatteryStats.Stub
             final long screenOnDischargeUah = Math.max(0L,
                     mStats.getUahDischarge(which) - screenOffDischargeUah);
 
+            int screenOnDischargePercent = mStats.getDischargeAmountScreenOnSinceCharge();
+            int screenOffDischargePercent = mStats.getDischargeAmountScreenOffSinceCharge();
+            final int capacityMah = mStats.getBatteryCapacity();
+            // A battery level step counts only for the screen state it ends in, so use the
+            // measured charge when the device reports it.
+            if (capacityMah > 0 && screenOnDischargeUah + screenOffDischargeUah > 0) {
+                screenOnDischargePercent = Math.round(screenOnDischargeUah / (capacityMah * 10f));
+                screenOffDischargePercent = Math.round(screenOffDischargeUah / (capacityMah * 10f));
+            }
+
             return new BatterySummaryStats(
                     screenOnTimeUs / 1000,
                     screenOffRealtimeUs / 1000,
@@ -1402,8 +1412,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
                     batteryUptimeUs / 1000,
                     screenOffDeepSleepUs / 1000,
                     screenOffUptimeUs / 1000,
-                    mStats.getDischargeAmountScreenOnSinceCharge(),
-                    mStats.getDischargeAmountScreenOffSinceCharge(),
+                    screenOnDischargePercent,
+                    screenOffDischargePercent,
                     screenOffDischargeUah / 1000,
                     screenOnDischargeUah / 1000,
                     mStats.getLearnedBatteryCapacity(),
