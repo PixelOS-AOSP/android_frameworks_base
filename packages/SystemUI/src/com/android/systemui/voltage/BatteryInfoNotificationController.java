@@ -489,6 +489,10 @@ public class BatteryInfoNotificationController implements CoreStartable {
         if (mStatus == BatteryManager.BATTERY_STATUS_FULL) {
             return mContext.getString(R.string.battery_info_status_full);
         }
+        if (mStatus == BatteryManager.BATTERY_STATUS_DISCHARGING
+                || mStatus == BatteryManager.BATTERY_STATUS_NOT_CHARGING) {
+            return mContext.getString(R.string.battery_info_notif_not_charging);
+        }
         return mContext.getString(R.string.battery_info_status_charging);
     }
 

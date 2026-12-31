@@ -124,6 +124,7 @@
     <string name="battery_info_status_charging">Charging</string>
     <string name="battery_info_status_discharging">Discharging</string>
     <string name="battery_info_status_full">Full</string>
+    <string name="battery_info_notif_not_charging">Not charging</string>
     <string name="battery_info_notif_charge_total">Charged <xliff:g id="duration" example="1h 12m 4s">%1$s</xliff:g>  ·  <xliff:g id="pct" example="46%">%2$s</xliff:g> (<xliff:g id="mah" example="2300 mAh">%3$s</xliff:g>)  ·  <xliff:g id="rate" example="38.3%/h">%4$s</xliff:g></string>
     <string name="battery_info_notif_charge_screen_on">Screen on <xliff:g id="duration" example="20m 6s">%1$s</xliff:g>  ·  <xliff:g id="pct" example="9%">%2$s</xliff:g> (<xliff:g id="mah" example="450 mAh">%3$s</xliff:g>)</string>
     <string name="battery_info_notif_charge_screen_off">Screen off <xliff:g id="duration" example="51m 58s">%1$s</xliff:g>  ·  <xliff:g id="pct" example="37%">%2$s</xliff:g> (<xliff:g id="mah" example="1850 mAh">%3$s</xliff:g>)</string>
