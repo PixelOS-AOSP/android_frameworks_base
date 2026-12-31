@@ -16,6 +16,8 @@
 
 package com.android.systemui.screenshot.proxy;
 
+import android.net.Uri;
+
 import com.android.systemui.screenshot.proxy.IOnDoneCallback;
 
 /** Interface implemented by ScreenshotProxyService */
@@ -29,4 +31,7 @@ interface IScreenshotProxy {
 
     /** Gets the ID of the display that currently has input focus. */
     int getFocusedDisplay();
+
+    /** Asks the user to confirm deleting a screenshot, then deletes it unless they undo it. */
+    oneway void confirmScreenshotDelete(in Uri uri, int displayId);
 }

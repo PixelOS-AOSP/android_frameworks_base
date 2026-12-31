@@ -16,6 +16,8 @@
 
 package com.android.systemui.screenshot.proxy
 
+import android.net.Uri
+
 /**
  * Provides a mechanism to interact with the main SystemUI process.
  *
@@ -36,4 +38,12 @@ interface ScreenshotProxy {
 
     /** Get the currently focused display ID from FocusedDisplayRepository. */
     suspend fun getFocusedDisplay(): Int
+
+    /**
+     * Ask the user to confirm deleting a screenshot, then delete it unless they undo it.
+     *
+     * The dialogs outlive the screenshot session, and the screenshot process can be frozen as soon
+     * as the session ends, so they have to be shown by the main process.
+     */
+    suspend fun confirmScreenshotDelete(uri: Uri, displayId: Int)
 }

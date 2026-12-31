@@ -19,6 +19,7 @@ package com.android.systemui.screenshot.proxy
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.UserHandle
 import android.util.Log
 import android.view.Display
@@ -74,5 +75,11 @@ class ScreenshotProxyClient @Inject constructor(@Application context: Context) :
                 error?.also { Log.wtf(TAG, "getFocusedDisplay", it) }
                 k.resume(display ?: Display.DEFAULT_DISPLAY)
             }
+    }
+
+    override suspend fun confirmScreenshotDelete(uri: Uri, displayId: Int) {
+        if (!proxyConnector.run { it.confirmScreenshotDelete(uri, displayId) }) {
+            Log.wtf(TAG, "Screenshot delete request failed")
+        }
     }
 }
