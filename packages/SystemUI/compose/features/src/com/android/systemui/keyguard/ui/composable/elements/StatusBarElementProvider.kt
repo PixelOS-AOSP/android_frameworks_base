@@ -186,6 +186,13 @@ constructor(
                                     systemStatusIconBlocklistInteractor =
                                         viewModel.statusBarIconBlockListInteractor,
                                     isDark = viewModel.isAreaDark,
+                                    modifier =
+                                        Modifier.padding(
+                                            end =
+                                                dimensionResource(
+                                                    R.dimen.status_bar_icons_padding_end
+                                                )
+                                        ),
                                 )
                             }
                         }

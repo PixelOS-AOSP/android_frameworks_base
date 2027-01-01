@@ -697,7 +697,14 @@ private fun addStartSideComposable(
                                         textColor = tint,
                                         modifier =
                                             Modifier.padding(
-                                                    start = statusBarViewModel.clockPaddingStart,
+                                                    start =
+                                                        maxOf(
+                                                            statusBarViewModel.clockPaddingStart,
+                                                            dimensionResource(
+                                                                R.dimen
+                                                                    .status_bar_clock_starting_padding
+                                                            ),
+                                                        ),
                                                     end = 2.dp,
                                                 )
                                                 .wrapContentSize()
@@ -919,6 +926,7 @@ private fun addEndSideComposable(
                     batteryViewModel = batteryViewModel,
                     modifier =
                         Modifier.widthIn(max = with(LocalDensity.current) { endSideWidth.toDp() })
+                            .padding(end = dimensionResource(R.dimen.status_bar_icons_padding_end))
                             .sysUiResTagContainer()
                             .sysuiResTag("system_icons"),
                 )
