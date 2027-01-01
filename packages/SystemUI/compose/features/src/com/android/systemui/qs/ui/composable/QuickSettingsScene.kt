@@ -421,7 +421,8 @@ private fun ContentScope.QuickSettingsContent(
 
     Box(
         modifier =
-            modifier.fillMaxSize().thenIf(cutoutLocation != CutoutLocation.CENTER) {
+            // The shade headers lay out their content around a top cutout themselves.
+            modifier.fillMaxSize().thenIf(cutoutLocation == CutoutLocation.NONE) {
                 Modifier.displayCutoutPadding()
             }
     ) {

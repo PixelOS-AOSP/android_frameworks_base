@@ -102,6 +102,7 @@ import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.animateElementFloatAsState
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import com.android.systemui.Flags.groupedPrivacyChip
@@ -347,12 +348,26 @@ fun ContentScope.ExpandedShadeHeader(
 
     val agentIconViewModel = viewModel.agentIconViewModel.takeIf { StatusBarAgentIcon.isEnabled }
 
+    val cutoutProvider = LocalDisplayCutout.current
+    val endCutoutLocation =
+        if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+            CutoutLocation.LEFT
+        } else {
+            CutoutLocation.RIGHT
+        }
+
     Box(modifier = modifier.sysuiResTag(ShadeHeader.TestTags.Root)) {
         if (viewModel.isPrivacyChipVisible) {
             Box(
                 modifier =
                     Modifier.height(viewModel.statusBarHeightPx.toDp(LocalContext.current).dp)
                         .fillMaxWidth()
+                        .padding(
+                            end = {
+                                val cutout = cutoutProvider()
+                                if (cutout.location == endCutoutLocation) cutout.width else 0
+                            }
+                        )
             ) {
                 PrivacyChip(
                     privacyList = viewModel.privacyItems,
@@ -365,7 +380,20 @@ fun ContentScope.ExpandedShadeHeader(
             verticalArrangement = Arrangement.spacedBy(space = 16.dp, alignment = Alignment.Bottom),
             modifier =
                 Modifier.fillMaxWidth()
-                    .defaultMinSize(minHeight = ShadeHeader.Dimensions.ExpandedHeight),
+                    .defaultMinSize(minHeight = ShadeHeader.Dimensions.ExpandedHeight)
+                    // Inside the minimum height, so that the empty space above the clock counts
+                    // towards clearing a corner cutout.
+                    .padding(
+                        top = {
+                            val cutout = cutoutProvider()
+                            when (cutout.location) {
+                                CutoutLocation.LEFT,
+                                CutoutLocation.RIGHT -> cutout.bottom
+                                CutoutLocation.NONE,
+                                CutoutLocation.CENTER -> 0
+                            }
+                        }
+                    ),
         ) {
             if (Flags.shadeHeaderClockInLayout()) {
                 Layout(
